@@ -1,13 +1,14 @@
 // Renders the 3D product models into images used for products without a photo.
-// Only needed again if the models in client/src/components/three/models.ts change:
+// Only needed again if the models in client/src/components/three/products/ change:
 //   1. npm run dev        2. node script/render-art.mjs
 // Needs Playwright and Chrome on the machine (not required on the server).
+// OUT=<folder> writes the pictures somewhere else (to compare before replacing them).
 import fs from "fs";
 import path from "path";
 import sharp from "sharp";
 
 const { chromium } = await import(process.env.PLAYWRIGHT || "playwright");
-const out = path.resolve(import.meta.dirname, "../client/public/art");
+const out = process.env.OUT ? path.resolve(process.env.OUT) : path.resolve(import.meta.dirname, "../client/public/art");
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const page = await browser.newPage({ viewport: { width: 700, height: 800 } });

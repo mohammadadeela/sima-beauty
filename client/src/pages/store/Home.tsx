@@ -133,7 +133,6 @@ function Hero({ settings, brands }: { settings: Settings; brands: string[] }) {
 
         {/* the 3D lipstick */}
         <div className="relative mt-4 h-[42svh] min-h-[280px] lg:mt-0 lg:h-[500px]">
-          <div className="absolute bottom-[5%] left-1/2 h-10 w-[42%] -translate-x-1/2 rounded-[50%] bg-black/45 blur-2xl" aria-hidden />
           <Lipstick3D color={shade.hex} className="absolute inset-0 h-full w-full" />
         </div>
       </div>
