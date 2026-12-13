@@ -163,17 +163,16 @@ curl http://127.0.0.1:5001/api/health      # should print {"ok":true}
 
 ### 5. Connect the domain
 
-Point the domain's A record to the VPS IP in Hostinger DNS, then:
+At the domain registrar (GoDaddy, Hostinger, ...), point the `@` A record to the VPS IP and `www` to the same place (a CNAME to the domain, or another A record). Then on the VPS:
 
 ```bash
-sudo cp deploy/nginx.conf /etc/nginx/sites-available/sima
-sudo nano /etc/nginx/sites-available/sima      # put your real domain in
-sudo ln -s /etc/nginx/sites-available/sima /etc/nginx/sites-enabled/sima
-sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d your-domain.com -d www.your-domain.com
+curl -fsSL https://raw.githubusercontent.com/mohammadadeela/sima-beauty/main/deploy/connect-domain.sh -o /root/sima-connect-domain.sh
+sudo bash /root/sima-connect-domain.sh your-domain.com
 ```
 
-HTTPS is required: sign-in cookies are only sent over a secure connection.
+It adds one nginx site for the domain (nginx is tested before every reload, so the other sites are never affected) and gets the free HTTPS certificate, waiting in the background if the domain's DNS is not live yet. Then it makes `https://your-domain.com` the main address, with `http://` and `www` redirecting to it, and updates `SITE_URL`, the secure sign-in cookies and `HOST` in `.env` (the old `.env` is saved in `/root/sima-env-backups`). Follow it with `tail -f /var/log/sima-connect-domain.log`.
+
+HTTPS is required: sign-in cookies are only sent over a secure connection. `deploy/nginx.conf` is the template if you prefer to do it by hand.
 
 ### 6. First sign-in
 
