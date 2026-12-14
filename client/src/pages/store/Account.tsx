@@ -19,8 +19,11 @@ export default function Account() {
   return me ? <Profile me={me} /> : <AuthForm />;
 }
 
-/** Sign in and create account, in one card with two tabs. */
-export function AuthForm({ adminOnly }: { adminOnly?: boolean }) {
+type Translate = (text: string, vars?: Record<string, string | number>) => string;
+const asIs: Translate = (text, vars) => (vars ? text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : text);
+
+/** Sign in and create account, in one card with two tabs. The admin passes `t` to show it in its own language. */
+export function AuthForm({ adminOnly, t = asIs }: { adminOnly?: boolean; t?: Translate }) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
   const [error, setError] = useState("");
@@ -35,10 +38,10 @@ export function AuthForm({ adminOnly }: { adminOnly?: boolean }) {
       const user = await api<User>(`/api/auth/${mode}`, { body: form });
       queryClient.setQueryData(["/api/auth/me"], user);
       queryClient.invalidateQueries();
-      toast(mode === "login" ? `Welcome back, ${user.name.split(" ")[0]}` : "Your account is ready");
+      toast(mode === "login" ? t("Welcome back, {name}", { name: user.name.split(" ")[0] }) : t("Your account is ready"));
       navigate(next && /^\/(?!\/)/.test(next) ? next : user.role === "admin" ? "/admin" : "/account");
     } catch (err: any) {
-      setError(err.message);
+      setError(t(err.message));
     } finally {
       setBusy(false);
     }
@@ -49,24 +52,25 @@ export function AuthForm({ adminOnly }: { adminOnly?: boolean }) {
     <div className="wrap flex justify-center py-10 sm:py-16">
       <div className="w-full max-w-md rounded-blob bg-white p-6 shadow-soft sm:p-9">
         <div className="text-center"><Logo className="text-[3rem]" /></div>
+        {adminOnly && <p className="mt-1 text-center text-[14px] font-semibold text-ink-mute">{t("Admin sign in")}</p>}
         {!adminOnly && (
           <div className="mt-6 grid grid-cols-2 rounded-full bg-blush-soft p-1 text-[14.5px] font-semibold">
             {(["login", "register"] as const).map((m) => (
-              <button key={m} type="button" onClick={() => { setMode(m); setError(""); }} className={cx("h-10 rounded-full transition", mode === m ? "bg-ink text-milk" : "text-ink-soft")}>{m === "login" ? "Sign in" : "Create account"}</button>
+              <button key={m} type="button" onClick={() => { setMode(m); setError(""); }} className={cx("h-10 rounded-full transition", mode === m ? "bg-ink text-milk" : "text-ink-soft")}>{m === "login" ? t("Sign in") : t("Create account")}</button>
             ))}
           </div>
         )}
         <form onSubmit={submit} className="mt-6 grid gap-4">
           {mode === "register" && (
             <>
-              <div><label className="label" htmlFor="au-name">Full name</label><input {...input("name")} autoComplete="name" required /></div>
-              <div><label className="label" htmlFor="au-phone">Phone number</label><input {...input("phone")} type="tel" autoComplete="tel" /></div>
+              <div><label className="label" htmlFor="au-name">{t("Full name")}</label><input {...input("name")} autoComplete="name" required /></div>
+              <div><label className="label" htmlFor="au-phone">{t("Phone number")}</label><input {...input("phone")} type="tel" autoComplete="tel" /></div>
             </>
           )}
-          <div><label className="label" htmlFor="au-email">Email</label><input {...input("email")} type="email" autoComplete="email" required /></div>
-          <div><label className="label" htmlFor="au-password">Password</label><input {...input("password")} type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={6} /></div>
+          <div><label className="label" htmlFor="au-email">{t("Email")}</label><input {...input("email")} type="email" dir="ltr" autoComplete="email" required /></div>
+          <div><label className="label" htmlFor="au-password">{t("Password")}</label><input {...input("password")} type="password" dir="ltr" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={6} /></div>
           {error && <p role="alert" className="rounded-2xl bg-pink/10 px-4 py-3 text-[14px] font-medium text-pink-deep">{error}</p>}
-          <button className="btn-pink w-full" disabled={busy}>{busy ? <Spinner /> : mode === "login" ? "Sign in" : "Create my account"}</button>
+          <button className="btn-pink w-full" disabled={busy}>{busy ? <Spinner /> : mode === "login" ? t("Sign in") : t("Create my account")}</button>
         </form>
       </div>
     </div>

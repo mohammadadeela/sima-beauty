@@ -121,7 +121,7 @@ export function Modal({ open, onClose, children, className }: { open: boolean; o
             initial={{ opacity: 0, y: 40, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 30 }}
             transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
           >
-            <button onClick={onClose} className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 hover:bg-blush" aria-label="Close"><X size={20} /></button>
+            <button onClick={onClose} className="absolute end-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/80 hover:bg-blush" aria-label="Close"><X size={20} /></button>
             {children}
           </motion.div>
         </div>
@@ -138,9 +138,9 @@ export function Toasts() {
       <AnimatePresence>
         {toasts.map((t) => (
           <motion.button
-            key={t.id} onClick={() => dismiss(t.id)}
+            key={t.id} onClick={() => dismiss(t.id)} dir="auto"
             initial={{ opacity: 0, y: 20, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }}
-            className={cx("pointer-events-auto flex max-w-md items-center gap-2.5 rounded-full px-5 py-3 text-left text-[14px] font-medium text-white shadow-xl", t.tone === "error" ? "bg-pink-deep" : "bg-ink")}
+            className={cx("pointer-events-auto flex max-w-md items-center gap-2.5 rounded-full px-5 py-3 text-start text-[14px] font-medium text-white shadow-xl", t.tone === "error" ? "bg-pink-deep" : "bg-ink")}
           >
             {t.tone === "error" ? <TriangleAlert size={16} className="shrink-0" /> : <Check size={16} className="shrink-0 text-gold-light" />}
             {t.text}

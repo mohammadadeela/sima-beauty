@@ -130,5 +130,8 @@ p, li, label, h1, h2, h3, h4, dt, dd, td, th, summary, input, textarea, button, 
 body { text-align: left; }
 [dir="rtl"] { text-align: right; }
 [dir="ltr"] { text-align: left; }
-[dir="rtl"] .btn > svg:last-child, [dir="rtl"] :is(.btn-pink, .btn-ink, .btn-light, .btn-line) > svg:last-child { transform: scaleX(-1); }
-[dir="rtl"] :is(.btn, .btn-pink, .btn-ink, .btn-light, .btn-line):hover > svg:last-child { transform: scaleX(-1) translateX(4px); }
+/* Arrows inside buttons point the way the text reads. Other icons keep their shape. */
+[dir="rtl"] :is(.btn, .btn-pink, .btn-ink, .btn-light, .btn-line) > svg:is(.lucide-arrow-right, .lucide-arrow-up-right, .lucide-chevron-right, .lucide-move-right):last-child { transform: scaleX(-1); }
+[dir="rtl"] :is(.btn, .btn-pink, .btn-ink, .btn-light, .btn-line):hover > svg:is(.lucide-arrow-right, .lucide-arrow-up-right, .lucide-chevron-right, .lucide-move-right):last-child { transform: scaleX(-1) translateX(4px); }
+/* Arabic letters join up, so the panel drops any letter spacing while it is in Arabic. */
+[lang="ar"], [lang="ar"] * { letter-spacing: 0 !important; }

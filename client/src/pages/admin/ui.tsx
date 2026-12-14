@@ -7,6 +7,7 @@ import { api, queryClient } from "@/lib/api";
 import { cx } from "@/lib/format";
 import { useSettings } from "@/lib/queries";
 import { toast } from "@/lib/store";
+import { tr, useT } from "./i18n";
 
 // Small building blocks shared by every admin page.
 
@@ -51,9 +52,9 @@ export function Field({ label, hint, children, className }: { label: string; hin
 
 export function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label?: string; hint?: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex items-center gap-3 text-left">
+    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex items-center gap-3 text-start">
       <span className={cx("relative h-7 w-12 shrink-0 rounded-full transition-colors", on ? "bg-pink" : "bg-ink/20")}>
-        <span className={cx("absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all", on ? "left-6" : "left-1")} />
+        <span className={cx("absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all", on ? "start-6" : "start-1")} />
       </span>
       {label && <span><span className="block text-[14.5px] font-semibold">{label}</span>{hint && <span className="block text-[12.5px] text-ink-mute">{hint}</span>}</span>}
     </button>
@@ -63,8 +64,8 @@ export function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (
 export function NumberInput({ value, onChange, min = 0, step, prefix }: { value: number; onChange: (n: number) => void; min?: number; step?: number; prefix?: string }) {
   return (
     <div className="relative">
-      {prefix && <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] text-ink-mute">{prefix}</span>}
-      <input type="number" className={cx("field", prefix && "pl-9")} value={Number.isFinite(value) ? value : ""} min={min} step={step}
+      {prefix && <span className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-[15px] text-ink-mute">{prefix}</span>}
+      <input type="number" className={cx("field", prefix && "ps-9")} value={Number.isFinite(value) ? value : ""} min={min} step={step}
         onChange={(e) => onChange(e.target.value === "" ? 0 : Number(e.target.value))} />
     </div>
   );
@@ -78,21 +79,23 @@ export async function uploadImages(files: FileList | File[]): Promise<string[]> 
   return urls;
 }
 
-export function ImageInput({ value, onChange, label = "Photo", wide }: { value: string | null; onChange: (url: string | null) => void; label?: string; wide?: boolean }) {
+export function ImageInput({ value, onChange, label, wide }: { value: string | null; onChange: (url: string | null) => void; label?: string; wide?: boolean }) {
+  const t = useT();
+  label ??= t("Photo");
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const pick = async (files: FileList | null) => {
     if (!files?.length) return;
     setBusy(true);
-    try { onChange((await uploadImages(files))[0]); } catch (err: any) { toast(err.message, "error"); } finally { setBusy(false); }
+    try { onChange((await uploadImages(files))[0]); } catch (err: any) { toast(tr(err.message), "error"); } finally { setBusy(false); }
   };
   return (
     <div>
       <span className="label">{label}</span>
       <div className={cx("relative flex items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-ink/15 bg-blush-soft", wide ? "h-32 w-full" : "h-24 w-24")}>
         {value ? <img src={value} alt="" className="h-full w-full object-cover" /> : busy ? <Spinner className="text-pink" /> : <ImagePlus size={22} className="text-ink-mute" />}
-        <button type="button" onClick={() => input.current?.click()} className="absolute inset-0" aria-label={`Upload ${label}`} />
-        {value && <button type="button" onClick={() => onChange(null)} className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white" aria-label="Remove photo"><X size={13} /></button>}
+        <button type="button" onClick={() => input.current?.click()} className="absolute inset-0" aria-label={t("Upload {label}", { label })} />
+        {value && <button type="button" onClick={() => onChange(null)} className="absolute end-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white" aria-label={t("Remove photo")}><X size={13} /></button>}
       </div>
       <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
     </div>
@@ -100,7 +103,8 @@ export function ImageInput({ value, onChange, label = "Photo", wide }: { value: 
 }
 
 /** Edit a list of short text lines: add, remove, reorder. */
-export function ListEditor({ items, onChange, placeholder, addLabel = "Add line", multiline }: { items: string[]; onChange: (v: string[]) => void; placeholder?: string; addLabel?: string; multiline?: boolean }) {
+export function ListEditor({ items, onChange, placeholder, addLabel, multiline }: { items: string[]; onChange: (v: string[]) => void; placeholder?: string; addLabel?: string; multiline?: boolean }) {
+  const t = useT();
   const move = (i: number, d: number) => { const next = [...items]; [next[i], next[i + d]] = [next[i + d], next[i]]; onChange(next); };
   return (
     <div className="grid gap-2">
@@ -110,13 +114,13 @@ export function ListEditor({ items, onChange, placeholder, addLabel = "Add line"
             ? <textarea className="field min-h-[64px]" value={item} placeholder={placeholder} onChange={(e) => onChange(items.map((x, n) => (n === i ? e.target.value : x)))} />
             : <input className="field" value={item} placeholder={placeholder} onChange={(e) => onChange(items.map((x, n) => (n === i ? e.target.value : x)))} />}
           <div className="flex shrink-0 pt-1.5">
-            <IconBtn label="Move up" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={15} /></IconBtn>
-            <IconBtn label="Move down" disabled={i === items.length - 1} onClick={() => move(i, 1)}><ArrowDown size={15} /></IconBtn>
-            <IconBtn label="Remove" danger onClick={() => onChange(items.filter((_, n) => n !== i))}><Trash2 size={15} /></IconBtn>
+            <IconBtn label={t("Move up")} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={15} /></IconBtn>
+            <IconBtn label={t("Move down")} disabled={i === items.length - 1} onClick={() => move(i, 1)}><ArrowDown size={15} /></IconBtn>
+            <IconBtn label={t("Remove")} danger onClick={() => onChange(items.filter((_, n) => n !== i))}><Trash2 size={15} /></IconBtn>
           </div>
         </div>
       ))}
-      <button type="button" onClick={() => onChange([...items, ""])} className="btn-line btn-sm justify-self-start"><Plus size={15} />{addLabel}</button>
+      <button type="button" onClick={() => onChange([...items, ""])} className="btn-line btn-sm justify-self-start"><Plus size={15} />{addLabel ?? t("Add line")}</button>
     </div>
   );
 }
@@ -138,31 +142,33 @@ export function Badge({ children, tone = "pink" }: { children: ReactNode; tone?:
 export const STATUS_TONE: Record<string, "amber" | "pink" | "ink" | "green" | "grey"> = { pending: "amber", confirmed: "pink", shipped: "ink", delivered: "green", cancelled: "grey" };
 
 export function Table({ head, children, empty }: { head: string[]; children: ReactNode; empty?: boolean }) {
+  const t = useT();
   return (
     <div className="overflow-x-auto rounded-3xl bg-white shadow-soft">
-      <table className="w-full min-w-[640px] text-left text-[14px]">
-        <thead><tr className="border-b border-ink/10 text-[12.5px] text-ink-mute">{head.map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}</tr></thead>
+      <table className="w-full min-w-[640px] text-start text-[14px]">
+        <thead><tr className="border-b border-ink/10 text-[12.5px] text-ink-mute">{head.map((h, i) => <th key={i} className="px-4 py-3 text-start font-semibold">{h}</th>)}</tr></thead>
         <tbody className="divide-y divide-ink/[0.06] [&_td]:px-4 [&_td]:py-3 [&_tr:hover]:bg-blush-soft/50">{children}</tbody>
       </table>
-      {empty && <p className="px-4 py-10 text-center text-[14.5px] text-ink-mute">Nothing here yet.</p>}
+      {empty && <p className="px-4 py-10 text-center text-[14.5px] text-ink-mute">{t("Nothing here yet.")}</p>}
     </div>
   );
 }
 
 /** Ask "are you sure?" before deleting something. */
 export function confirmDelete(what: string): boolean {
-  return window.confirm(`Delete ${what}? This can't be undone.`);
+  return window.confirm(tr("Delete {what}? This can't be undone.", { what }));
 }
 
 /** Run an admin change, refresh the data on screen, and show a message. */
+/** `done` is English (or already translated); it is shown in the admin's language. */
 export async function run(action: () => Promise<unknown>, done = "Saved") {
   try {
     await action();
     await queryClient.invalidateQueries();
-    toast(done);
+    toast(tr(done));
     return true;
   } catch (err: any) {
-    toast(err.message, "error");
+    toast(tr(err.message), "error");
     return false;
   }
 }
@@ -172,6 +178,7 @@ export async function run(action: () => Promise<unknown>, done = "Saved") {
  * plus a "Save changes" bar that appears as soon as something is different.
  */
 export function useSettingsForm() {
+  const t = useT();
   const saved = useSettings();
   const [draft, setDraft] = useState<Settings | undefined>(saved);
   const [busy, setBusy] = useState(false);
@@ -194,11 +201,11 @@ export function useSettingsForm() {
     <AnimatePresence>
       {dirty && (
         <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}
-          className="fixed inset-x-0 bottom-4 z-40 mx-auto flex w-[min(92%,520px)] items-center justify-between gap-3 rounded-full bg-ink py-2 pl-6 pr-2 text-milk shadow-2xl">
-          <span className="text-[14px] font-medium">You have unsaved changes</span>
+          className="fixed inset-x-0 bottom-4 z-40 mx-auto flex w-[min(92%,520px)] items-center justify-between gap-3 rounded-full bg-ink py-2 pe-2 ps-6 text-milk shadow-2xl">
+          <span className="text-[14px] font-medium">{t("You have unsaved changes")}</span>
           <span className="flex gap-1.5">
-            <button onClick={() => setDraft(saved)} className="btn btn-sm text-milk/80 hover:text-milk">Discard</button>
-            <button onClick={save} disabled={busy} className="btn-pink btn-sm">{busy ? <Spinner className="h-4 w-4" /> : "Save changes"}</button>
+            <button onClick={() => setDraft(saved)} className="btn btn-sm text-milk/80 hover:text-milk">{t("Discard")}</button>
+            <button onClick={save} disabled={busy} className="btn-pink btn-sm">{busy ? <Spinner className="h-4 w-4" /> : t("Save changes")}</button>
           </span>
         </motion.div>
       )}

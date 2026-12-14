@@ -98,7 +98,7 @@ export function Navbar({ overHero }: { overHero: boolean }) {
               <div className="grid grid-cols-6 gap-3">
                 {data.categories.map((c) => (
                   <Link key={c.id} href={`/shop?category=${c.slug}`} className="group rounded-3xl p-3 text-center transition hover:-translate-y-1" style={{ background: c.color }}>
-                    {c.image ? <img src={c.image} alt="" className="mx-auto h-24 w-24 rounded-2xl object-cover" /> : <ProductArt kind={c.art} className="mx-auto h-24 transition-transform group-hover:rotate-[-6deg] group-hover:scale-110" />}
+                    {c.image ? <img src={c.image} alt="" className="mx-auto h-24 w-24 rounded-2xl object-cover object-top" /> : <ProductArt kind={c.art} className="mx-auto h-24 transition-transform group-hover:rotate-[-6deg] group-hover:scale-110" />}
                     <span className="mt-1 block font-display text-lg font-semibold">{c.name}</span>
                   </Link>
                 ))}
@@ -133,7 +133,7 @@ export function MobileMenu() {
         <div className="grid grid-cols-3 gap-2.5">
           {data?.categories.map((c) => (
             <Link key={c.id} href={`/shop?category=${c.slug}`} className="rounded-2xl p-2 text-center" style={{ background: c.color }}>
-              {c.image ? <img src={c.image} alt="" className="mx-auto h-16 w-16 rounded-xl object-cover" /> : <ProductArt kind={c.art} className="mx-auto h-16" />}
+              {c.image ? <img src={c.image} alt="" className="mx-auto h-16 w-16 rounded-xl object-cover object-top" /> : <ProductArt kind={c.art} className="mx-auto h-16" />}
               <span className="block font-display text-[15px] font-semibold">{c.name}</span>
             </Link>
           ))}

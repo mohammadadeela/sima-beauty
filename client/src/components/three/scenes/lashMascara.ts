@@ -2,6 +2,7 @@ import { Color, Group, Quaternion, Vector3 } from "three";
 import { frame, mixView, place, ringPoints, type View } from "../camera";
 import { clamp, damp, ease, span } from "../motion";
 import { buildMascara, MASC } from "../products/mascara";
+import { printLabel } from "../products/print";
 import { Stage } from "../stage";
 import type { SceneFactory } from "../useProductScene";
 
@@ -31,6 +32,9 @@ export const createLashMascara: SceneFactory<Record<string, never>> = (host) => 
     shadow: { width: 34, depth: 20, far: 7, resolution: 512, opacity: 0.45, darkness: 1.3, blur: 5 },
   });
   const m = buildMascara();
+  // the brand printed along the tube, reading from the base towards the cap
+  m.tube.add(printLabel({ radius: MASC.R + 0.0015, y0: 0.5, y1: 6.9, center: -6 * DEG, arc: 1.9, run: "along", size: 1.75, shift: -1.1, caption: { text: "VOLUME MASCARA", at: 1.45, height: 0.1 }, ink: "#2D0F24" }));
+  document.fonts?.ready.then(() => stage.invalidate()).catch(() => {});
   const rig = new Group();          // the whole product, laid diagonally across the banner
   rig.add(m.tube, m.wand);
   stage.scene.add(rig);

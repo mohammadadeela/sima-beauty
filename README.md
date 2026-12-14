@@ -39,6 +39,8 @@ English, cash on delivery, built to run on a VPS next to Lucerne Boutique.
 | Home page | Top bar, headline, lipstick shades, banners |
 | Store settings | Delivery areas and prices, contact details, policies, questions |
 
+The admin panel speaks **English or Arabic**: the language button (at the bottom of the side menu, or at the top on phones and on the sign-in page) switches it, and in Arabic the whole panel reads right to left. Each device remembers its choice. The words live in `client/src/pages/admin/i18n.tsx`.
+
 ## Project structure
 
 ```text
@@ -208,8 +210,8 @@ tar czf sima-uploads.tgz uploads                        # product photos
 - **Product illustrations.** A product without a photo shows a drawn illustration tinted with its shade colour. Upload a photo and it takes over.
 - **Payment.** Cash on delivery only. A card gateway can be added later in `server/routes/store.ts`.
 - **Fonts** load from Google Fonts (Bodoni Moda, Figtree, and Tajawal for Arabic).
-- **Language.** The whole store and the admin panel are in English. Arabic typed into the admin panel (product names, policies) still displays correctly.
-- **3D.** The hero lipstick, the powder compact and the mascara are live 3D, built with three.js (`client/src/components/three`): products are modelled at real size in `products/`, lit by a photo-studio rig in `studio.ts`, and choreographed in `scenes/`. three.js loads only on the home page, scenes draw only while on screen, and devices without WebGL 2 see still pictures instead. The product pictures used when a product has no photo are renders of the same models, stored in `client/public/art`. To change them, edit `products/catalog.ts`, run `npm run dev`, then `node script/render-art.mjs` on a computer with Chrome and Playwright.
+- **Language.** The store is in English; the admin panel is in English or Arabic. Arabic typed into the admin panel (product names, policies) displays correctly on the store.
+- **3D.** The hero lipstick, the powder compact and the mascara are live 3D, built with three.js (`client/src/components/three`): products are modelled at real size in `products/`, lit by a photo-studio rig in `studio.ts`, and choreographed in `scenes/`. The Sima wordmark printed on the lipstick and the mascara is drawn from the same logo data as the site header (`components/brand/wordmark.ts`, `products/print.ts`). three.js loads only on the home page, scenes draw only while on screen, and devices without WebGL 2 see still pictures instead. The product pictures used when a product has no photo are renders of the same models, stored in `client/public/art`. To change them, edit `products/catalog.ts`, run `npm run dev`, then `node script/render-art.mjs` on a computer with Chrome and Playwright.
 - **Prices are always calculated on the server** (`server/pricing.ts`), so a customer can never be charged a different total from the one shown.
 
 ## Getting found on Google (SEO)

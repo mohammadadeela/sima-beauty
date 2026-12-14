@@ -2,6 +2,7 @@ import { Color, Quaternion, Vector3 } from "three";
 import { frame, place, ringPoints, type View } from "../camera";
 import { clamp, damp, ease, lerp, span, Spring } from "../motion";
 import { buildLipstick, LIP } from "../products/lipstick";
+import { printLabel } from "../products/print";
 import { Stage } from "../stage";
 import type { SceneFactory } from "../useProductScene";
 
@@ -55,7 +56,10 @@ export const createHeroLipstick: SceneFactory<HeroLipstickProps> = (host, props)
     shadow: { width: 12, depth: 10, far: 4.2, resolution: 512, opacity: 0.85, darkness: 1.55, blur: 3.4 },
   });
   const lip = buildLipstick(props.color);
+  // the brand, stamped in gold foil on the base: it turns to face the camera as the base is twisted
+  lip.twist.add(printLabel({ radius: LIP.R + 0.0015, y0: 1.2, y1: 3.4, center: -27 * DEG, arc: 1.9, run: "around", size: 1.22, ink: "foil" }));
   stage.scene.add(lip.body, lip.cap);
+  document.fonts?.ready.then(() => stage.invalidate()).catch(() => {});
   stage.shadow!.mesh.position.set(1.2, 0, 0.6);
 
   // camera framings, recomputed when the canvas changes shape
