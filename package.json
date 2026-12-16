@@ -9,6 +9,7 @@
     "build": "tsx script/build.ts",
     "start": "NODE_ENV=production node dist/index.cjs",
     "seed": "tsx server/seed.ts",
+    "clear-samples": "tsx server/clear-samples.ts",
     "check": "tsc --noEmit",
     "deploy": "bash ./deploy/deploy.sh"
   },

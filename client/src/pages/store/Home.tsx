@@ -19,12 +19,15 @@ export default function Home() {
   const featured = useProducts({ featured: true, limit: 12 });
   const fresh = useProducts({ new: true, sort: "new", limit: 12 });
   const deals = useProducts({ deal: true, limit: 3 });
+  const any = useProducts({ limit: 1 }); // an empty store (just launched) hides the sections that need products
   if (!data) return <div className="-mt-16 h-screen bg-ink lg:-mt-[72px]" />;
   const { settings, categories, brands } = data;
+  const featuredBrands = brands.filter((b) => b.isFeatured);
+  const hasProducts = !!any.data?.length;
 
   return (
     <div className="space-y-14 pb-16 sm:space-y-20">
-      <Hero settings={settings} brands={brands.filter((b) => b.isFeatured).map((b) => b.name)} />
+      <Hero settings={settings} brands={featuredBrands.map((b) => b.name)} />
 
       {/* Categories */}
       <section className="wrap">
@@ -52,7 +55,7 @@ export default function Home() {
 
       <Rail title="Bestsellers" products={featured.data} action={<Link href="/shop?sort=popular" className="btn-line btn-sm hidden sm:inline-flex">Shop all</Link>} />
 
-      {settings.shadeMatchOn && <ShadeMatch />}
+      {settings.shadeMatchOn && hasProducts && <ShadeMatch />}
 
       {settings.lashOn && <LashShowcase settings={settings} />}
 
@@ -65,10 +68,10 @@ export default function Home() {
       <Rail title="Just landed" products={fresh.data} action={<Link href="/shop?new=1" className="btn-line btn-sm hidden sm:inline-flex">See all new</Link>} />
 
       {/* Brands */}
-      <section className="wrap">
+      {featuredBrands.length > 0 && <section className="wrap">
         <SectionHead title="Brands we carry" href="/brands" action="All brands" />
         <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
-          {brands.filter((b) => b.isFeatured).slice(0, 8).map((b) => (
+          {featuredBrands.slice(0, 8).map((b) => (
             <Link key={b.id} href={`/shop?brand=${b.slug}`} className="group flex h-24 items-center justify-center rounded-3xl border border-ink/10 bg-white px-4 text-center transition-colors duration-300 hover:border-ink hover:bg-ink sm:h-28">
               {b.logo ? <img src={b.logo} alt={b.name} className="max-h-12 max-w-[70%] object-contain transition group-hover:brightness-0 group-hover:invert" /> : (
                 <span className="font-display text-xl font-semibold italic transition-colors group-hover:text-milk sm:text-2xl">{b.name}</span>
@@ -76,7 +79,7 @@ export default function Home() {
             </Link>
           ))}
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

@@ -31,6 +31,9 @@ export function Brands() {
     <div className="wrap py-10 sm:py-14">
       <h1 className="text-[2.6rem] font-semibold leading-none sm:text-[3.6rem]">Brands</h1>
       <p className="mt-3 text-[15.5px] text-ink-soft">Every product is 100% original.</p>
+      {data && !data.brands.length && (
+        <div className="mt-7"><Empty title="Brands are on their way" text="We are filling the shelves right now. Check back very soon."><Link href="/" className="btn-pink">Back to home</Link></Empty></div>
+      )}
       <div className="mt-7 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         {data?.brands.map((b, i) => (
           <Reveal key={b.id} delay={(i % 4) * 0.05}>

@@ -5,8 +5,10 @@ import { saveSettings } from "./settings";
 import { hashPassword } from "./auth";
 import { randomBytes } from "crypto";
 
-// A sample catalogue so the store looks alive on day one.
-// It only runs when the products table is empty. Replace it from the admin panel.
+// A sample catalogue so a brand-new store looks alive on day one.
+// It is added once, to an empty store that has never had it. After that a
+// marker in the settings table keeps it away for good: updates never bring it
+// back, and neither does a store cleared for launch (npm run clear-samples).
 
 type S = [name: string, hex: string, family: string];
 const LIP: S[] = [
@@ -87,8 +89,19 @@ const PRODUCTS: P[] = [
   { name: "Compact Makeup Mirror", brand: "Golden Rose", cat: "Tools", art: "compact", price: 35, flags: "n", desc: "A travel-friendly mirror for quick makeup touchups." },
 ];
 
+/** Settings row that remembers what happened to the sample data. Not part of the store settings. */
+export const SAMPLE_MARK = "_sampleData";
+export async function markSamples(state: "added" | "existing" | "cleared") {
+  await pool.query(
+    `INSERT INTO settings (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    [SAMPLE_MARK, JSON.stringify(state)],
+  );
+}
+
 export async function seedDemo() {
-  if (await one("SELECT id FROM products LIMIT 1")) return;
+  if (await one("SELECT key FROM settings WHERE key = $1", [SAMPLE_MARK])) return;
+  // A store that already has products (from before this marker existed) keeps what it has.
+  if (await one("SELECT id FROM products LIMIT 1")) return markSamples("existing");
   console.log("[seed] Adding the sample catalogue…");
   await tx(async (c) => {
     const brandId: Record<string, number> = {};
@@ -204,6 +217,7 @@ export async function seedDemo() {
   if (!(await one("SELECT key FROM settings WHERE key = 'dealEndsAt'"))) {
     await saveSettings({ dealEndsAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString() });
   }
+  await markSamples("added");
   console.log("[seed] Done.");
 }
 

@@ -151,7 +151,7 @@ Fill in:
 - `SESSION_SECRET` with the output of `openssl rand -hex 32`
 - `SITE_URL` with your real address, for example `https://www.simabeauty.com`
 - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: your admin sign-in (8+ characters)
-- `SEED_DEMO=true` if you want the sample products on the first start
+- `SEED_DEMO=true` if you want the sample products on the first start (they are added once, to a brand-new store only)
 
 ### 4. Install, build, start
 
@@ -183,8 +183,12 @@ Open `https://your-domain.com/admin` and sign in with `ADMIN_EMAIL` / `ADMIN_PAS
 Then:
 
 1. **Store settings**: add your WhatsApp number, phone and address.
-2. **Products**: replace the sample products with yours and upload real photos.
-3. Set `SEED_DEMO=false` in `.env` so samples are never added again.
+2. **Clear the samples** when you are ready to launch: `npm run clear-samples -- --yes` (on the VPS:
+   `sudo runuser -u simaweb -- npm --prefix /var/www/sima-beauty run clear-samples -- --yes`, then
+   `sudo systemctl restart sima-beauty`). It deletes every product, brand, order, customer, review,
+   subscriber and message; the admin accounts, categories, discount codes and settings stay.
+   The sample catalogue is only ever added once to a brand-new store, so it never comes back, not even after an update.
+3. **Products**: add yours with real photos. Until the first one is added the store shows a "New makeup is on its way" message.
 
 ### Updating later
 
@@ -206,7 +210,7 @@ tar czf sima-uploads.tgz uploads                        # product photos
 
 ## Good to know
 
-- **Sample catalogue and demo database.** 36 fictional products across eight categories, 30 fake orders, 8 test customers, 18 sample reviews, three coupon codes, and fictional subscriber/messages. Prices and stock are placeholders. Replace everything before going live.
+- **Sample catalogue and demo database.** 36 fictional products across eight categories, 30 fake orders, 8 test customers, 18 sample reviews, three coupon codes, and fictional subscriber/messages. Prices and stock are placeholders. Clear them with `npm run clear-samples -- --yes` before going live.
 - **Product illustrations.** A product without a photo shows a drawn illustration tinted with its shade colour. Upload a photo and it takes over.
 - **Payment.** Cash on delivery only. A card gateway can be added later in `server/routes/store.ts`.
 - **Fonts** load from Google Fonts (Bodoni Moda, Figtree, and Tajawal for Arabic).

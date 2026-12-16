@@ -41,16 +41,16 @@ export default function Shop() {
 
   const filters = (
     <div className="grid gap-7">
-      <FilterGroup title="Brand">
+      {!!data?.brands.length && <FilterGroup title="Brand">
         <div className="grid gap-0.5">
-          {data?.brands.map((b) => (
+          {data.brands.map((b) => (
             <button key={b.id} onClick={() => set("brand", get("brand") === b.slug ? "" : b.slug)}
               className={cx("flex items-center justify-between rounded-xl px-3 py-2 text-left text-[14.5px] transition", get("brand") === b.slug ? "bg-ink font-semibold text-milk" : "hover:bg-blush-soft")}>
               {b.name}<span className={cx("text-[12px]", get("brand") === b.slug ? "text-milk/60" : "text-ink-mute")}>{b.productCount}</span>
             </button>
           ))}
         </div>
-      </FilterGroup>
+      </FilterGroup>}
       <FilterGroup title="Shade">
         <div className="flex flex-wrap gap-2.5">
           {SHADE_FAMILIES.map((f) => (
@@ -111,9 +111,15 @@ export default function Shop() {
             </div>
           </div>
           {products && !products.length ? (
-            <Empty title="Nothing matches those filters" text="Remove a filter or browse everything we have.">
-              <Link href="/shop" className="btn-pink">Show all makeup</Link>
-            </Empty>
+            activeCount > 0 || get("q") ? (
+              <Empty title="Nothing matches those filters" text="Remove a filter or browse everything we have.">
+                <Link href="/shop" className="btn-pink">Show all makeup</Link>
+              </Empty>
+            ) : (
+              <Empty title="New makeup is on its way" text="We are filling the shelves right now. Check back very soon.">
+                <Link href="/" className="btn-pink">Back to home</Link>
+              </Empty>
+            )
           ) : (
             <div className={cx("transition-opacity", isPlaceholderData && "opacity-50")}><ProductGrid products={products} loading={isLoading} /></div>
           )}
