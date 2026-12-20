@@ -4,7 +4,7 @@ import { cx } from "@/lib/format";
 /** Colour used when a product has no shade colour of its own. */
 const DEFAULT_COLOR: Record<ArtKind, string> = {
   lipstick: "#E8257D", gloss: "#EC5C93", liner: "#2D0F24", mascara: "#E8257D", palette: "#EC5C93",
-  foundation: "#E3BE9C", compact: "#F2909F", polish: "#E8257D", brush: "#D9A58F",
+  foundation: "#E3BE9C", compact: "#F2909F", polish: "#E8257D", brush: "#D9A58F", perfume: "#F2A3BF",
 };
 
 /**

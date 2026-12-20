@@ -12,6 +12,7 @@ import { saveImage, UPLOAD_DIR } from "../uploads";
 import { saveProduct } from "../products";
 import { acceptVideo, videoStatus } from "../video";
 import { bulk } from "../bulk";
+import { setItemsFromPhotos } from "../ai";
 import { adminBundles } from "../bundles";
 import { loadOrders } from "./store";
 
@@ -91,6 +92,12 @@ admin.get("/video-status", (req, res) => {
 });
 
 admin.use("/bulk", bulk);
+// A set's "what's inside" list, read from its photos by the AI (the admin checks and saves it).
+admin.post("/set-items", async (req, res) => {
+  const { images } = z.object({ images: z.array(z.string().max(300)).min(1).max(12) }).parse(req.body);
+  try { res.json({ items: await setItemsFromPhotos(images) }); }
+  catch (err: any) { res.status(400).json({ message: err?.message || "The AI could not read this set." }); }
+});
 admin.use("/bundles", adminBundles);
 
 // ───────────────────────────── Products ─────────────────────────────
@@ -109,8 +116,8 @@ admin.put("/products/:id", async (req, res) => {
 });
 // Quick switches from the product list (show/hide, bestseller, new, deal, limited).
 admin.patch("/products/:id", async (req, res) => {
-  const body = z.object({ isActive: z.boolean(), isFeatured: z.boolean(), isNew: z.boolean(), isDeal: z.boolean(), isLimited: z.boolean() }).partial().parse(req.body);
-  const map: Record<string, string> = { isActive: "is_active", isFeatured: "is_featured", isNew: "is_new", isDeal: "is_deal", isLimited: "is_limited" };
+  const body = z.object({ isActive: z.boolean(), isFeatured: z.boolean(), isNew: z.boolean(), isDeal: z.boolean(), isLimited: z.boolean(), isSet: z.boolean() }).partial().parse(req.body);
+  const map: Record<string, string> = { isActive: "is_active", isFeatured: "is_featured", isNew: "is_new", isDeal: "is_deal", isLimited: "is_limited", isSet: "is_set" };
   for (const [k, v] of Object.entries(body)) await q(`UPDATE products SET ${map[k]} = $1 WHERE id = $2`, [v, Number(req.params.id)]);
   res.json({ ok: true });
 });

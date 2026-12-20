@@ -5,7 +5,7 @@ import { Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { ProductArt } from "@/components/brand/ProductArt";
 import { ProductVisual } from "@/components/product/ProductCard";
-import { Drawer } from "@/components/ui/basics";
+import { Marquee, Drawer } from "@/components/ui/basics";
 import { cx, finalPrice, money } from "@/lib/format";
 import { useBootstrap, useMe, useProducts } from "@/lib/queries";
 import { bagCount, useBag, usePrefs, useUi } from "@/lib/store";
@@ -22,13 +22,22 @@ export function Announcement() {
   }, [items.length]);
   if (!settings?.announcementOn || !items.length) return null;
   return (
-    <div className="relative z-[60] h-9 overflow-hidden bg-pink text-center text-[13px] font-medium text-white">
-      <AnimatePresence mode="wait">
-        <motion.p key={i % items.length} className="absolute inset-0 flex items-center justify-center px-4"
-          initial={{ y: 18, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -18, opacity: 0 }} transition={{ duration: 0.35 }}>
-          {items[i % items.length]}
-        </motion.p>
-      </AnimatePresence>
+    <div className="relative z-[60] h-9 overflow-hidden bg-pink text-[13px] font-medium text-white">
+      {/* phone: the messages run across, so long ones are never cut off */}
+      <Marquee speed={Math.max(18, items.join(" ").length * 0.32)} className="flex h-full items-center sm:hidden">
+        {items.map((m, n) => (
+          <span key={n} className="flex items-center gap-6 whitespace-nowrap pr-6">{m}<span className="h-1.5 w-1.5 rotate-45 bg-white/70" /></span>
+        ))}
+      </Marquee>
+      {/* larger screens: one message at a time */}
+      <div className="hidden h-full sm:block">
+        <AnimatePresence mode="wait">
+          <motion.p key={i % items.length} className="absolute inset-0 flex items-center justify-center px-4 text-center"
+            initial={{ y: 18, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -18, opacity: 0 }} transition={{ duration: 0.35 }}>
+            {items[i % items.length]}
+          </motion.p>
+        </AnimatePresence>
+      </div>
     </div>
   );
 }
@@ -67,6 +76,7 @@ export function Navbar({ overHero }: { overHero: boolean }) {
             <Link href="/shop" className={link} onMouseEnter={() => setMega(true)}>Shop</Link>
             <Link href="/brands" className={link} onMouseEnter={() => setMega(false)}>Brands</Link>
             <Link href="/offers" className={link} onMouseEnter={() => setMega(false)}>Offers</Link>
+            {!!data?.setCount && <Link href="/shop?set=1" className={link} onMouseEnter={() => setMega(false)}>Value sets</Link>}
             {!!data?.bundleCount && <Link href="/bundles" className={link} onMouseEnter={() => setMega(false)}>Bundles</Link>}
             {!!data?.limitedCount && <Link href="/shop?limited=1" className={link} onMouseEnter={() => setMega(false)}>Limited edition</Link>}
             <Link href="/track" className={link} onMouseEnter={() => setMega(false)}>Track order</Link>
@@ -149,7 +159,7 @@ export function MobileMenu() {
         </div>
         <nav className="mt-5 divide-y divide-ink/10 text-[16px] font-medium">
           {[
-            ["/shop", "Shop everything"], ...(data?.bundleCount ? [["/bundles", "Saving bundles"]] : []), ...(data?.limitedCount ? [["/shop?limited=1", "Limited edition"]] : []), ["/offers", "Offers"], ["/brands", "Brands"], ["/wishlist", "Wishlist"],
+            ["/shop", "Shop everything"], ...(data?.setCount ? [["/shop?set=1", "Value sets"]] : []), ...(data?.bundleCount ? [["/bundles", "Saving bundles"]] : []), ...(data?.limitedCount ? [["/shop?limited=1", "Limited edition"]] : []), ["/offers", "Offers"], ["/brands", "Brands"], ["/wishlist", "Wishlist"],
             ["/track", "Track my order"], [me?.role === "admin" ? "/admin" : "/account", me ? "My account" : "Sign in"], ["/help", "Help"],
           ].map(([href, label]) => (
             <Link key={href} href={href} className="block py-3.5">{label}</Link>

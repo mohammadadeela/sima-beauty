@@ -21,7 +21,7 @@ export default function Storefront() {
     <>
       <PageHead title={t("Home page")} hint={t("Change the words, colours and banners shoppers see first. Nothing goes live until you press Save.")} />
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card title={t("Top bar")} hint={t("The thin pink strip at the very top. Messages rotate one by one.")}>
+        <Card title={t("Top bar")} hint={t("The thin pink strip at the very top. On phones the messages slide across; on computers they change one by one.")}>
           <Toggle on={s.announcementOn} onChange={(v) => set("announcementOn", v)} label={t("Show the top bar")} />
           <div className="mt-4"><ListEditor items={s.announcements} onChange={(v) => set("announcements", v)} placeholder="Free delivery on orders over ₪300" addLabel={t("Add message")} /></div>
         </Card>

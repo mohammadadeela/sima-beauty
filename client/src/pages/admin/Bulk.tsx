@@ -354,11 +354,18 @@ function ItemCard({ item, chosen, onChoose, categories, currency, aiReady, onSpl
             </div>
           )}
 
-          <div className="grid gap-2.5 rounded-2xl bg-blush-soft p-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-blush-soft p-3">
             <Toggle on={d.isNew !== false} onChange={(v) => change({ isNew: v })} label={t("New")} />
             <Toggle on={!!d.isLimited} onChange={(v) => change({ isLimited: v })} label={t("Limited edition")} />
             <Toggle on={!!d.isFeatured} onChange={(v) => change({ isFeatured: v })} label={t("Bestseller")} />
+            <Toggle on={!!d.isSet} onChange={(v) => change({ isSet: v })} label={t("Value set")} />
           </div>
+          {d.isSet && (
+            <label className="grid gap-1">
+              <span className="px-0.5 text-[12px] font-semibold text-ink-mute">{t("What's inside (one piece per line)")}</span>
+              <textarea className="field min-h-[84px] text-[13px]" value={(d.setItems || []).join("\n")} onChange={(e) => change({ setItems: e.target.value.split("\n") })} />
+            </label>
+          )}
         </fieldset>
 
         <div className="mt-auto flex items-center gap-1 border-t border-ink/10 pt-3">

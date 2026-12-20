@@ -4,6 +4,8 @@ import type { Config } from "tailwindcss";
 // so changing one value here re-skins the whole store.
 export default {
   content: ["./client/index.html", "./client/src/**/*.{ts,tsx}"],
+  // hover looks only on devices that can hover, so a tap on a phone never leaves a card stuck "hovered"
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {

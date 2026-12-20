@@ -9,7 +9,7 @@ import { useSettings } from "@/lib/queries";
 import { toast, useBag, usePrefs } from "@/lib/store";
 
 /**
- * First-visit offer: leave a WhatsApp number or email, get a discount code.
+ * First-visit offer: leave an email or phone number, get a discount code.
  * Shown once per visitor. The code is applied to the bag automatically.
  */
 export function WelcomeOffer() {
@@ -68,10 +68,10 @@ export function WelcomeOffer() {
             </div>
           ) : (
             <form onSubmit={submit}>
-              <h2 className="text-[2rem] font-semibold leading-[1.05] sm:text-[2.4rem]">{settings.welcomeTitle}</h2>
+              <h2 className="pr-8 text-[2rem] font-semibold leading-[1.05] sm:pr-0 sm:text-[2.4rem]">{settings.welcomeTitle}</h2>
               <p className="mt-3 text-[15px] text-ink-soft">{settings.welcomeText}</p>
-              <label className="label mt-5" htmlFor="welcome-contact">WhatsApp number or email</label>
-              <input id="welcome-contact" className="field" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="059 000 0000" autoComplete="tel" />
+              <label className="label mt-5" htmlFor="welcome-contact">Email or phone number</label>
+              <input id="welcome-contact" className="field" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="you@email.com" autoComplete="email" />
               {error && <p className="mt-2 text-[13px] font-medium text-pink-deep">{error}</p>}
               <button className="btn-pink mt-4 w-full" disabled={busy || !contact.trim()}>{busy ? <Spinner /> : "Unlock my code"}</button>
               <button type="button" onClick={close} className="mt-3 w-full text-center text-[13px] text-ink-mute hover:text-ink">No thanks</button>

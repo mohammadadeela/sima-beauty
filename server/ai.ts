@@ -55,7 +55,9 @@ Return only JSON with these keys:
  "howToUse": "1 or 2 short sentences; empty if not useful",
  "ingredients": "only if a full ingredient list is clearly readable in a photo, copied exactly; otherwise empty",
  "shades": [{"name": "shade name exactly as printed on this product", "hex": "#RRGGBB colour of the product itself (not the box)", "family": "one of ${SHADE_FAMILIES.join(", ")} or empty"}],
- "isLimited": true only if the pack or the product clearly says limited edition, holiday, or a seasonal collection; otherwise false
+ "isLimited": true only if the pack or the product clearly says limited edition, holiday, or a seasonal collection; otherwise false,
+ "isSet": true if this is one box or pack holding several separate pieces (a set, kit, duo, trio, gift set, vault); otherwise false,
+ "setItems": ["for a set, every piece inside, as printed on the box, with its size and shade if shown, e.g. \"Pillow Talk Lip Cheat lip liner 0.8 g\""; [] if it is not a set]
 }
 "shades" lists only the shades shown in the photos, one entry each; use [] for products that do not come in shades (brushes, skincare, hair, perfume).`;
 
@@ -103,5 +105,38 @@ Return only JSON with these keys:
     ingredients: clean(data.ingredients, 6000),
     shades,
     isLimited: data.isLimited === true,
+    isSet: data.isSet === true,
+    setItems: data.isSet === true && Array.isArray(data.setItems) ? data.setItems.map((x: unknown) => clean(x, 160)).filter(Boolean).slice(0, 30) : [],
   };
+}
+
+/** For a set already on the store: list what is inside its box from its photos. */
+export async function setItemsFromPhotos(images: string[]): Promise<string[]> {
+  const key = aiKey();
+  if (!key) throw new AiStop("No AI key on the server yet (GEMINI_API_KEY).");
+  const parts: any[] = [];
+  for (const url of images.slice(0, 4)) {
+    const file = uploadPath(url);
+    if (!file) continue;
+    const jpeg = await sharp(await fs.readFile(file)).resize(1024, 1024, { fit: "inside", withoutEnlargement: true }).flatten({ background: "#ffffff" }).jpeg({ quality: 86 }).toBuffer();
+    parts.push({ inline_data: { mime_type: "image/jpeg", data: jpeg.toString("base64") } });
+  }
+  if (!parts.length) throw new Error("This product has no photos to read.");
+  const prompt = `The photo(s) show ONE beauty set or kit (a box with several pieces). List every piece inside, as printed on the box, with its size and shade if shown. Never invent a piece. Return only JSON: {"items": ["...", "..."]}`;
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, ...parts] }], generationConfig: { temperature: 0.1, responseMimeType: "application/json" } }),
+    signal: AbortSignal.timeout(90_000),
+  }).catch(() => null);
+  if (!res) throw new Error("Gemini did not answer in time. Try this one again.");
+  const body = await res.text();
+  if (!res.ok) throw new AiStop(stopReason(res.status, body) || `Gemini error ${res.status}. Try this one again.`);
+  try {
+    const json = JSON.parse(body);
+    const text = (json?.candidates?.[0]?.content?.parts || []).filter((p: any) => typeof p?.text === "string" && !p.thought).map((p: any) => p.text).join("");
+    const data = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ""));
+    return (Array.isArray(data.items) ? data.items : []).map((x: unknown) => clean(x, 160)).filter(Boolean).slice(0, 30);
+  } catch {
+    throw new Error("The AI answer could not be read. Try this one again.");
+  }
 }

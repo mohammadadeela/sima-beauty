@@ -72,6 +72,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  /* The slow, gentle loops still run (the owner wants the shop to feel alive on every
+     phone, including ones with "reduce motion" or battery saver on): news bar, brand
+     rows, floating products. They never flash or jump. */
+  .marquee-track { animation-duration: var(--marquee-speed, 30s) !important; animation-iteration-count: infinite !important; }
+  .animate-floaty { animation-duration: 5s !important; animation-iteration-count: infinite !important; }
 }
 
 /* The hero repaints itself in the chosen lipstick shade. Registering the
@@ -154,4 +159,3 @@ video:not([controls])::-webkit-media-controls-enclosure {
 }
 
 @keyframes tag-shine { 0%, 55% { background-position: 100% 0; } 85%, 100% { background-position: 0 0; } }
-@media (prefers-reduced-motion: reduce) { .tag-limited { animation: none; } }

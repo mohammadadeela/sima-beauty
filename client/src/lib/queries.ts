@@ -3,7 +3,7 @@ import type { Brand, Bundle, Category, Product, Quote, Review, Settings, User } 
 import { api, queryClient } from "./api";
 import { useBag } from "./store";
 
-interface Bootstrap { settings: Settings; categories: Category[]; brands: Brand[]; limitedCount: number; bundleCount: number; shadeFamilies: string[] }
+interface Bootstrap { settings: Settings; categories: Category[]; brands: Brand[]; limitedCount: number; setCount: number; bundleCount: number; shadeFamilies: string[] }
 
 /** Store settings, categories and brands. Loaded once and shared by every page. */
 export function useBootstrap() {

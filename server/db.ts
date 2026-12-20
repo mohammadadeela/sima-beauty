@@ -225,6 +225,11 @@ CREATE INDEX IF NOT EXISTS product_categories_cat_idx ON product_categories(cate
 INSERT INTO product_categories (product_id, category_id)
   SELECT id, category_id FROM products WHERE category_id IS NOT NULL ON CONFLICT DO NOTHING;
 
+-- Value sets: a product that is a box of several pieces (a brand's set or kit).
+ALTER TABLE products ADD COLUMN IF NOT EXISTS is_set BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS set_items JSONB NOT NULL DEFAULT '[]';
+ALTER TABLE products ADD COLUMN IF NOT EXISTS set_value NUMERIC(10,2);
+
 -- Saving bundles: several products (each in one shade) sold together at one price.
 CREATE TABLE IF NOT EXISTS bundles (
   id SERIAL PRIMARY KEY,

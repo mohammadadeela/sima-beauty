@@ -77,6 +77,23 @@ export function LangSwitch({ className }: { className?: string }) {
 // ── Arabic ──
 
 const AR: Record<string, string> = {
+  "The thin pink strip at the very top. On phones the messages slide across; on computers they change one by one.": "الشريط الوردي الرفيع أعلى الموقع. على التلفون تتحرك الرسائل بشكل متواصل، وعلى الكمبيوتر تتبدّل واحدة تلو الأخرى.",
+  "Leave your email or phone number and unlock your code.": "اترك إيميلك أو رقم تلفونك واحصل على كودك.",
+  // value sets, fragrance
+  "Value set": "بكج / سيت",
+  "Value sets": "بكجات وسيتات",
+  "What's inside (one piece per line)": "شو جوّا البكج (كل قطعة بسطر)",
+  "Add a piece": "إضافة قطعة",
+  "Add the set's photos first.": "أضف صور البكج أولًا.",
+  "One box with several pieces, like a gift set, kit, duo or trio.": "علبة واحدة فيها كذا قطعة من الماركة، مثل جيفت سيت أو كيت أو ديو أو تريو.",
+  "Read from photos with AI": "اقرأ القطع من الصور بالذكاء الاصطناعي",
+  "Shows the shopper how much the set saves.": "يُظهر للزبون كم يوفّر البكج.",
+  "The AI could not see the pieces. Type them in.": "الذكاء الاصطناعي لم يتعرّف على القطع. اكتبها يدويًا.",
+  "The AI could not read this set.": "الذكاء الاصطناعي لم يستطع قراءة هذا البكج.",
+  "Worth if bought one by one (optional)": "قيمة القطع لو انشرت لحال (اختياري)",
+  "Set": "بكج",
+  "Save": "حفظ",
+  "perfume": "عطر",
   // brands on the home page, subcategories, shades, saving bundles
   "On the home page: {n} of {total}": "على الصفحة الرئيسية: {n} من {total}",
   "Show all": "إظهار الكل",
@@ -116,7 +133,7 @@ const AR: Record<string, string> = {
   "blue": "أزرق",
   "green": "أخضر",
   "clear": "شفاف",
-  "Saving bundles": "بكجات التوفير",
+  "Saving bundles": "عروض كومبو (منتجات منفصلة)",
   "Put a few products together at one lower price. They show on the home page, the offers page, their own page and on each product inside.": "اجمع عدة منتجات بسعر واحد أقل. تظهر على الصفحة الرئيسية وصفحة العروض وصفحتها الخاصة وعلى صفحة كل منتج داخلها.",
   "New bundle": "بكج جديد",
   "No bundles yet": "لا توجد بكجات بعد",

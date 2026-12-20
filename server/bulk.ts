@@ -134,6 +134,7 @@ const dataSchema = z.object({
   price: z.number().min(0).max(100000).nullable(), salePrice: z.number().min(0).max(100000).nullable(), stock: z.number().int().min(0).max(100000),
   shades: z.array(z.object({ name: z.string().max(60), hex: z.string().max(7), family: z.string().max(20), stock: z.number().int().min(0).max(100000) })).max(80),
   isNew: z.boolean(), isLimited: z.boolean(), isFeatured: z.boolean(),
+  isSet: z.boolean(), setItems: z.array(z.string().max(160)).max(30),
 }).partial();
 
 // Saved as the admin types, so nothing is lost on a phone.
@@ -204,6 +205,7 @@ bulk.post("/publish", async (req, res) => {
         price: Number(d.price), salePrice: d.salePrice && d.salePrice < Number(d.price) ? d.salePrice : null,
         images: item.images, videos: [], art: cat?.art || "lipstick", finish: d.finish || "",
         isActive: true, isFeatured: !!d.isFeatured, isNew: d.isNew !== false, isDeal: false, isLimited: !!d.isLimited,
+        isSet: !!d.isSet, setItems: (d.setItems || []).map((x) => x.trim()).filter(Boolean), setValue: null,
         shades: shades.length
           ? shades.map((s) => ({ name: s.name.trim(), hex: /^#[0-9a-fA-F]{6}$/.test(s.hex) ? s.hex.toUpperCase() : "", family: s.family || "", stock: Math.max(0, Math.round(s.stock || 0)) }))
           : [{ name: "", hex: "", family: "", stock: Math.max(0, Math.round(d.stock ?? 5)) }],

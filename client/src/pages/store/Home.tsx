@@ -13,6 +13,7 @@ import { usePageTitle } from "@/components/layout/StoreLayout";
 import { cx, finalPrice, firstAvailable, money } from "@/lib/format";
 import { useBootstrap, useBundles, useProducts } from "@/lib/queries";
 import { BundleCard } from "@/components/product/BundleCard";
+import { SetCard } from "@/components/product/SetCard";
 
 export default function Home() {
   usePageTitle();
@@ -21,6 +22,7 @@ export default function Home() {
   const fresh = useProducts({ new: true, sort: "new", limit: 12 });
   const deals = useProducts({ deal: true, limit: 3 });
   const limited = useProducts({ limited: true, limit: 12 });
+  const sets = useProducts({ set: true, limit: 12 });
   const bundles = useBundles();
   const any = useProducts({ limit: 1 }); // an empty store (just launched) hides the sections that need products
   if (!data) return <div className="-mt-16 h-screen bg-ink lg:-mt-[72px]" />;
@@ -33,8 +35,6 @@ export default function Home() {
       <Hero settings={settings} brands={featuredBrands.map((b) => b.name)} />
 
       <Rail title="Just landed" products={fresh.data} action={<Link href="/shop?new=1" className="btn-line btn-sm hidden sm:inline-flex">See all new</Link>} />
-
-      {settings.brandsOn !== false && featuredBrands.length > 0 && <BrandWall brands={featuredBrands} />}
 
 
       {/* Categories */}
@@ -59,11 +59,15 @@ export default function Home() {
         </div>
       </section>
 
+      {settings.brandsOn !== false && featuredBrands.length > 0 && <BrandWall brands={featuredBrands} />}
+
       {settings.dealOn && deals.data && deals.data.length > 0 && <Deal settings={settings} products={deals.data} />}
 
       <Rail title="Bestsellers" products={featured.data} action={<Link href="/shop?sort=popular" className="btn-line btn-sm hidden sm:inline-flex">Shop all</Link>} />
 
       {limited.data && limited.data.length > 0 && <LimitedEdition products={limited.data} />}
+
+      {sets.data && sets.data.length > 0 && <ValueSets products={sets.data} />}
 
       {bundles.data && bundles.data.some((b) => b.isFeatured) && <BundleRow bundles={bundles.data.filter((b) => b.isFeatured)} />}
 
@@ -109,6 +113,46 @@ function BrandWall({ brands }: { brands: Brand[] }) {
           <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-milk sm:w-24" />
         </div>
       )}
+    </section>
+  );
+}
+
+/**
+ * Value sets: the brands' own boxes of several pieces. A soft band with a slow
+ * ribbon of the word "sets" behind; each card lifts its lid to show what is inside.
+ */
+function ValueSets({ products }: { products: Product[] }) {
+  const row = useRef<HTMLDivElement>(null);
+  const slide = (dir: number) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.8, behavior: "smooth" });
+  return (
+    <section className="relative overflow-hidden bg-[linear-gradient(180deg,#FFF6FA_0%,#FCE3EE_50%,#FFF6FA_100%)] py-10 sm:py-14">
+      <Marquee speed={60} className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none opacity-[.07]">
+        {["Value sets", "More in one box", "Value sets", "Pay less"].map((w, i) => (
+          <span key={i} className="whitespace-nowrap pr-12 font-display text-[7rem] font-semibold italic leading-none text-[#A8336A] sm:text-[11rem]">{w}</span>
+        ))}
+      </Marquee>
+      <div className="relative">
+        <div className="wrap flex items-end justify-between gap-4">
+          <div>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.3em] text-[#A8336A]">More in one box</p>
+            <h2 className="mt-1.5 text-[2rem] font-semibold leading-none sm:text-[2.75rem]">Value sets</h2>
+            <p className="mt-2 hidden text-[14.5px] text-ink-soft sm:block">Sets and kits from the brands, for less than the pieces one by one. Hover a box to see what's inside.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link href="/shop?set=1" className="btn-line btn-sm hidden bg-white/70 sm:inline-flex">See all sets</Link>
+            <button className="hidden h-11 w-11 items-center justify-center rounded-full border border-ink/15 bg-white/70 transition hover:bg-ink hover:text-milk sm:flex" onClick={() => slide(-1)} aria-label="Previous"><ArrowLeft size={18} /></button>
+            <button className="hidden h-11 w-11 items-center justify-center rounded-full border border-ink/15 bg-white/70 transition hover:bg-ink hover:text-milk sm:flex" onClick={() => slide(1)} aria-label="Next"><ArrowRight size={18} /></button>
+          </div>
+        </div>
+        <div ref={row} className="no-scrollbar mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-2 sm:gap-5 sm:px-6 lg:px-[max(2rem,calc((100vw-1320px)/2+2rem))]">
+          {products.map((p, i) => (
+            <Reveal key={p.id} delay={Math.min(i, 5) * 0.06} className="w-[62%] shrink-0 snap-start sm:w-[34%] lg:w-[23%]">
+              <SetCard product={p} />
+            </Reveal>
+          ))}
+        </div>
+        <div className="mt-4 text-center sm:hidden"><Link href="/shop?set=1" className="btn-line btn-sm bg-white/70">See all sets</Link></div>
+      </div>
     </section>
   );
 }

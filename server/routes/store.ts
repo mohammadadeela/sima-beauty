@@ -24,11 +24,12 @@ store.get("/bootstrap", async (_req, res) => {
        ORDER BY c.sort_order, c.id`),
     q(`SELECT b.*, (SELECT COUNT(*) FROM products p WHERE p.brand_id = b.id AND p.is_active) AS product_count
        FROM brands b WHERE b.is_active ORDER BY b.sort_order, b.name`),
-    one<{ limited: number; bundles: number; families: string[] }>(`SELECT (SELECT COUNT(*)::int FROM products WHERE is_active AND is_limited) AS limited,
+    one<{ limited: number; sets: number; bundles: number; families: string[] }>(`SELECT (SELECT COUNT(*)::int FROM products WHERE is_active AND is_limited) AS limited,
+      (SELECT COUNT(*)::int FROM products WHERE is_active AND is_set) AS sets,
       (SELECT COUNT(*)::int FROM bundles WHERE is_active) AS bundles,
       COALESCE((SELECT json_agg(DISTINCT s.family) FROM shades s JOIN products p ON p.id = s.product_id AND p.is_active WHERE s.family <> ''), '[]') AS families`),
   ]);
-  res.json({ settings, categories, brands, limitedCount: counts?.limited ?? 0, bundleCount: counts?.bundles ?? 0, shadeFamilies: counts?.families ?? [] });
+  res.json({ settings, categories, brands, limitedCount: counts?.limited ?? 0, setCount: counts?.sets ?? 0, bundleCount: counts?.bundles ?? 0, shadeFamilies: counts?.families ?? [] });
 });
 
 store.get("/products", async (req, res) => {
@@ -37,7 +38,7 @@ store.get("/products", async (req, res) => {
   const ids = s("ids")?.split(",").map(Number).filter(Number.isInteger).slice(0, 60);
   const products = await listProducts({
     category: s("category"), brand: s("brand"), search: s("q"), family: s("family"),
-    sale: s("sale") === "1", isNew: s("new") === "1", featured: s("featured") === "1", deal: s("deal") === "1", limited: s("limited") === "1",
+    sale: s("sale") === "1", isNew: s("new") === "1", featured: s("featured") === "1", deal: s("deal") === "1", limited: s("limited") === "1", sets: s("set") === "1",
     min: n("min"), max: n("max"), ids, sort: s("sort"), limit: n("limit"),
   });
   res.json(products);

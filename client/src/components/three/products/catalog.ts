@@ -123,6 +123,16 @@ export const STILLS: Record<ArtKind, () => Still> = {
     return { root, tint: [body], az: 0, el: 8 * DEG, fill: 0.9 };
   },
 
+  perfume: () => {
+    // a flat glass flacon of tinted perfume, a gold collar and a tall fluted gold cap
+    const body = new Mesh(slab(roundRectShape(4.8, 2.3, 0.55), 4.6, 0.42), filled());
+    const cap = mesh(lathe([{ r: 0, y: 5.25 }, { r: 1.02, y: 5.25, round: 0.06 }, { r: 1.02, y: 7.9, round: 0.32 }, { r: 0, y: 7.95 }], { segments: 224, flutes: { count: 28, depth: 0.03, from: 5.45, to: 7.6, fade: 0.12 } }), champagne("polished"));
+    const neck = mesh(cylinder(0.5, 4.55, 4.95, 0.03), filled());
+    const root = new Group().add(body, neck, mesh(cylinder(0.78, 4.9, 5.25, 0.05), champagne("satin")), cap);
+    root.rotation.y = 24 * DEG;
+    return { root, tint: [body, neck], az: 0, el: 9 * DEG, fill: 0.88 };
+  },
+
   brush: () => {
     const hair = withRelief(withAO(new MeshPhysicalMaterial({ color: new Color(WHITE), roughness: 0.62, sheen: 0.8, sheenRoughness: 0.5, sheenColor: new Color(1, 1, 1) })), {
       base: [{ k: [60, 1.2, 60], slope: 0.25 }, { k: [120, 3, 120], slope: 0.12 }],

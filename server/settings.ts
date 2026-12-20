@@ -54,7 +54,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dealEndsAt: "",
   welcomeOn: true,
   welcomeTitle: "10% off your first order",
-  welcomeText: "Leave your WhatsApp number or email and unlock your code.",
+  welcomeText: "Leave your email or phone number and unlock your code.",
   welcomeCode: "WELCOME10",
   freeShippingOn: true,
   freeShippingOver: 300,
@@ -197,6 +197,7 @@ export async function saveSettings(input: unknown): Promise<Settings> {
  *  v2 takes the WhatsApp and phone numbers off the site (the owner asked), and
  *     points the default texts that said "message us on WhatsApp" to Instagram
  *     and the Contact page instead. Texts the admin wrote are left alone.
+ *  v3 the welcome offer's default text no longer asks for a WhatsApp number.
  * Anything the admin types later stays as typed.
  */
 const CONTACT_MARK = "_contactDefaults";
@@ -208,7 +209,18 @@ const TEXT_FIXES: [string, string][] = [
 export async function applyContactDefaults(): Promise<void> {
   const mark = await pool.query("SELECT value FROM settings WHERE key = $1", [CONTACT_MARK]);
   const done: string = mark.rows[0]?.value || "";
-  if (done === "v2") return;
+  if (done === "v3") return;
+  if (done !== "v2") await contactV2(done);
+  await pool.query(`UPDATE settings SET value = $2::jsonb WHERE key = 'welcomeText' AND value = $1::jsonb`,
+    [JSON.stringify("Leave your WhatsApp number or email and unlock your code."), JSON.stringify(DEFAULT_SETTINGS.welcomeText)]);
+  await pool.query(
+    `INSERT INTO settings (key, value) VALUES ($1, '"v3"'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    [CONTACT_MARK],
+  );
+  cache = null;
+}
+
+async function contactV2(done: string): Promise<void> {
   if (!done) {
     await pool.query(`UPDATE settings SET value = $2::jsonb WHERE key = $1 AND value = '""'::jsonb`, ["instagram", JSON.stringify(DEFAULT_SETTINGS.instagram)]);
   }

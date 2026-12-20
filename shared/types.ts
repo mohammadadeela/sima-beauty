@@ -2,10 +2,10 @@
 
 export type ArtKind =
   | "lipstick" | "gloss" | "liner" | "mascara" | "palette"
-  | "foundation" | "compact" | "polish" | "brush";
+  | "foundation" | "compact" | "polish" | "brush" | "perfume";
 
 export const ART_KINDS: ArtKind[] = [
-  "lipstick", "gloss", "liner", "mascara", "palette", "foundation", "compact", "polish", "brush",
+  "lipstick", "gloss", "liner", "mascara", "palette", "foundation", "compact", "polish", "brush", "perfume",
 ];
 
 /**
@@ -57,6 +57,10 @@ export interface Product {
   price: number; salePrice: number | null;
   images: string[]; videos: string[]; art: ArtKind; finish: string;
   isActive: boolean; isFeatured: boolean; isNew: boolean; isDeal: boolean; isLimited: boolean;
+  /** a value set: one box with several pieces inside */
+  isSet: boolean; setItems: string[];
+  /** what the pieces would cost one by one, when known */
+  setValue: number | null;
   soldCount: number; createdAt: string;
   shades: Shade[];
   rating: number; reviewCount: number;
@@ -69,6 +73,7 @@ export interface BulkData {
   price: number | null; salePrice: number | null; stock: number;
   shades: { name: string; hex: string; family: string; stock: number }[];
   isNew: boolean; isLimited: boolean; isFeatured: boolean;
+  isSet: boolean; setItems: string[];
 }
 
 export type BulkStatus = "new" | "queued" | "working" | "filled" | "error";

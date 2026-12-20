@@ -15,8 +15,10 @@ import { seedDemo } from "./seed";
 import { renderPage } from "./seo";
 import { applyContactDefaults } from "./settings";
 import { applyDefaultBrands } from "./default-brands";
+import { applyFragranceCategory } from "./fragrance";
 import { resetBulkQueue } from "./bulk";
 import { storeBundles } from "./bundles";
+import { detectSets } from "./products";
 
 const isProd = process.env.NODE_ENV === "production";
 const PORT = Number(process.env.PORT || 5001);
@@ -28,7 +30,9 @@ async function main() {
   await ensureAdmin();
   await applyContactDefaults();
   await applyDefaultBrands();
+  await applyFragranceCategory();
   await resetBulkQueue();
+  await detectSets();
   if (process.env.SEED_DEMO === "true") await seedDemo();
 
   const app = express();

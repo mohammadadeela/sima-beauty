@@ -72,6 +72,7 @@ export function ProductCard({ product }: { product: Product }) {
           {product.isLimited && <span className="tag-limited"><span className="sm:hidden">Limited</span><span className="hidden sm:inline">Limited edition</span></span>}
           {onSale(product) && !soldOut && <span className="tag bg-pink text-white">Sale</span>}
           {product.isNew && !soldOut && <span className="tag bg-ink text-milk">New</span>}
+          {product.isSet && <span className="tag bg-white text-[#A8336A] ring-1 ring-[#A8336A]/25">{product.setItems?.length ? `Set of ${product.setItems.length}` : "Value set"}</span>}
         </div>
         {soldOut && (
           <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-milk">Sold out</span>
@@ -79,7 +80,7 @@ export function ProductCard({ product }: { product: Product }) {
         {!soldOut && (
           <button
             type="button" onClick={quickAdd} aria-label={`Add ${product.name} to bag`}
-            className="absolute bottom-3 right-3 flex h-11 items-center gap-1.5 overflow-hidden rounded-full bg-ink px-3 text-[13px] font-semibold text-milk shadow-lift transition-all duration-300 hover:bg-pink lg:translate-y-3 lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100"
+            className="absolute bottom-3 right-3 flex h-11 items-center gap-1.5 overflow-hidden rounded-full bg-ink px-3 text-[13px] font-semibold text-milk shadow-lift transition-all duration-300 hover:bg-pink [@media(hover:hover)_and_(min-width:1024px)]:translate-y-3 [@media(hover:hover)_and_(min-width:1024px)]:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100"
           >
             <Plus size={18} /><span className="hidden pr-1 lg:inline">Add to bag</span>
           </button>
@@ -93,7 +94,8 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="mt-auto flex items-end justify-between gap-2 pt-2">
           <p className="price text-[15.5px]">
             {money(finalPrice(product), settings?.currency)}
-            {onSale(product) && <s className="ml-1.5 text-[13px] font-normal text-ink-mute">{money(product.price, settings?.currency)}</s>}
+            {onSale(product) ? <s className="ml-1.5 text-[13px] font-normal text-ink-mute">{money(product.price, settings?.currency)}</s>
+              : product.isSet && product.setValue && product.setValue > finalPrice(product) ? <s className="ml-1.5 text-[13px] font-normal text-ink-mute">{money(product.setValue, settings?.currency)}</s> : null}
           </p>
           {hasShades(product) && (
             <div className="flex items-center gap-1">

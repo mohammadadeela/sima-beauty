@@ -142,13 +142,41 @@ function Details({ product, reviews, related, bundles }: { product: Product; rev
           </div>
           <p className="price mt-4 text-[2rem] leading-none">
             {money(finalPrice(product), cur)}
-            {onSale(product) && <s className="ml-2.5 text-lg font-normal text-ink-mute">{money(product.price, cur)}</s>}
+            {onSale(product) ? <s className="ml-2.5 text-lg font-normal text-ink-mute">{money(product.price, cur)}</s>
+              : product.isSet && product.setValue && product.setValue > finalPrice(product) ? <s className="ml-2.5 text-lg font-normal text-ink-mute">{money(product.setValue, cur)}</s> : null}
           </p>
 
           {product.isLimited && (
             <div className="mt-5 flex items-center gap-3 rounded-2xl bg-[linear-gradient(110deg,#FCE1ED,#FFF3F8)] px-4 py-3 ring-1 ring-[#A8336A]/15">
               <span className="tag-limited shrink-0">Limited edition</span>
               <p className="text-[13.5px] leading-snug text-ink-soft">A limited run. Once it sells out, it won't be back.</p>
+            </div>
+          )}
+
+          {product.isSet && (
+            <div className="mt-5 rounded-3xl bg-white p-4 ring-1 ring-[#A8336A]/10 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-display text-xl font-semibold">What's inside</p>
+                <span className="rounded-full bg-[#A8336A]/10 px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.12em] text-[#A8336A]">{product.setItems?.length ? `${product.setItems.length} pieces in one box` : "Value set"}</span>
+              </div>
+              {!!product.setItems?.length && (
+                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {product.setItems.map((it, i) => (
+                    <motion.li key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.05 }}
+                      className="flex items-start gap-2.5 rounded-2xl bg-blush-soft px-3 py-2.5 text-[13.5px] leading-snug">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#A8336A] text-[10.5px] font-bold text-white">{i + 1}</span>{it}
+                    </motion.li>
+                  ))}
+                </ul>
+              )}
+              {product.setValue != null && product.setValue > finalPrice(product) && (
+                <div className="mt-4">
+                  <div className="flex h-2 overflow-hidden rounded-full bg-[#A8336A]/15"><span className="h-full rounded-full bg-gradient-to-r from-pink to-[#A8336A]" style={{ width: `${Math.round((finalPrice(product) / product.setValue) * 100)}%` }} /></div>
+                  <p className="mt-1.5 flex justify-between text-[12.5px] font-semibold text-ink-mute">
+                    <span>Worth {money(product.setValue, cur)} one by one</span><span className="text-[#A8336A]">You save {money(product.setValue - finalPrice(product), cur)}</span>
+                  </p>
+                </div>
+              )}
             </div>
           )}
 

@@ -20,6 +20,7 @@ interface Draft {
   description: string; howToUse: string; ingredients: string;
   price: number; salePrice: number | null; images: string[]; videos: string[]; art: ArtKind; finish: string;
   isActive: boolean; isFeatured: boolean; isNew: boolean; isDeal: boolean; isLimited: boolean;
+  isSet: boolean; setItems: string[]; setValue: number | null;
   shades: ShadeDraft[]; withShades: boolean;
 }
 
@@ -27,6 +28,7 @@ const blank = (): Draft => ({
   name: "", brandId: null, categoryId: null, categoryIds: [], description: "", howToUse: "", ingredients: "",
   price: 0, salePrice: null, images: [], videos: [], art: "lipstick", finish: "",
   isActive: true, isFeatured: false, isNew: true, isDeal: false, isLimited: false,
+  isSet: false, setItems: [], setValue: null,
   shades: [{ name: "", hex: "", family: "", stock: 10, image: null }], withShades: false,
 });
 
@@ -34,6 +36,7 @@ const fromProduct = (p: Product): Draft => ({
   id: p.id, name: p.name, brandId: p.brandId, categoryId: p.categoryId, categoryIds: p.categoryIds?.length ? p.categoryIds : p.categoryId ? [p.categoryId] : [], description: p.description, howToUse: p.howToUse, ingredients: p.ingredients,
   price: p.price, salePrice: p.salePrice, images: p.images, videos: p.videos || [], art: p.art, finish: p.finish,
   isActive: p.isActive, isFeatured: p.isFeatured, isNew: p.isNew, isDeal: p.isDeal, isLimited: !!p.isLimited,
+  isSet: !!p.isSet, setItems: p.setItems || [], setValue: p.setValue ?? null,
   shades: p.shades.map((s) => ({ id: s.id, name: s.name, hex: s.hex, family: s.family, stock: s.stock, image: s.image })),
   withShades: hasShades(p),
 });
@@ -51,7 +54,7 @@ export default function Products() {
   const term = text.trim().toLowerCase();
   const inCat = (p: Product, id: number) => { const ids = p.categoryIds?.length ? p.categoryIds : [p.categoryId]; return ids.some((x) => x === id || categories.find((c) => c.id === x)?.parentId === id); };
   const shown = products?.filter((p) => (!cat || inCat(p, cat)) && (!term || `${p.name} ${p.brandName}`.toLowerCase().includes(term)));
-  const flip = (p: Product, key: "isActive" | "isFeatured" | "isNew" | "isDeal" | "isLimited") =>
+  const flip = (p: Product, key: "isActive" | "isFeatured" | "isNew" | "isDeal" | "isLimited" | "isSet") =>
     run(() => api(`/api/admin/products/${p.id}`, { method: "PATCH", body: { [key]: !p[key] } }), "Updated");
 
   return (
@@ -68,7 +71,7 @@ export default function Products() {
           <input className="field h-10 ps-10" placeholder={t("Search products")} value={text} onChange={(e) => setText(e.target.value)} aria-label={t("Search products")} />
         </div>
       </div>
-      <Table head={["Product", "Price", "Stock", "On store", "Bestseller", "New", "Limited", "Deal", ""].map((h) => (h ? t(h) : ""))} empty={shown && !shown.length}>
+      <Table head={["Product", "Price", "Stock", "On store", "Bestseller", "New", "Limited", "Set", "Deal", ""].map((h) => (h ? t(h) : ""))} empty={shown && !shown.length}>
         {shown?.map((p) => {
           const stock = totalStock(p);
           return (
@@ -85,6 +88,7 @@ export default function Products() {
               <td><Toggle on={p.isFeatured} onChange={() => flip(p, "isFeatured")} /></td>
               <td><Toggle on={p.isNew} onChange={() => flip(p, "isNew")} /></td>
               <td><Toggle on={!!p.isLimited} onChange={() => flip(p, "isLimited")} /></td>
+              <td><Toggle on={!!p.isSet} onChange={() => flip(p, "isSet")} /></td>
               <td><Toggle on={p.isDeal} onChange={() => flip(p, "isDeal")} /></td>
               <td>
                 <div className="flex justify-end">
@@ -125,7 +129,8 @@ function ProductForm({ initial, categories, brands, currency, onDone }: { initia
     if (!d.name.trim()) return toast(t("Give the product a name."), "error");
     if (!(d.price > 0)) return toast(t("Set a price above zero."), "error");
     if (d.withShades && d.shades.some((s) => !s.name.trim())) return toast(t("Every shade needs a name."), "error");
-    const { withShades, id, ...body } = d;
+    const { withShades, id, ...raw } = d;
+    const body = { ...raw, setItems: d.setItems.map((x) => x.trim()).filter(Boolean) };
     const shades = withShades ? d.shades : [{ ...d.shades[0], name: "", hex: "", family: "" }];
     setBusy(true);
     const ok = await run(() => api(id ? `/api/admin/products/${id}` : "/api/admin/products", { method: id ? "PUT" : "POST", body: { ...body, shades } }), id ? "Product saved" : "Product added");
@@ -219,6 +224,8 @@ function ProductForm({ initial, categories, brands, currency, onDone }: { initia
             </div>
           )}
         </div>
+
+        <SetField d={d} setD={setD} currency={currency} />
 
         <Field label={t("Finish")} hint={t("Shown as a small tag, for example Matte or Glossy.")}><input className="field" value={d.finish} onChange={(e) => set("finish", e.target.value)} /></Field>
         <Field label={t("Description")}><textarea className="field" rows={3} value={d.description} onChange={(e) => set("description", e.target.value)} /></Field>
@@ -339,6 +346,55 @@ function ShadePhoto({ value, onChange }: { value: string | null; onChange: (url:
       </button>
       {value && !busy && <button type="button" onClick={() => onChange(null)} className="absolute -end-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-white" aria-label={t("Remove photo")}><X size={11} /></button>}
       <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
+    </div>
+  );
+}
+
+/**
+ * A value set: one box with several pieces. What's inside is listed on the store
+ * (the AI can read it from the photos), and the "worth" price shows the saving.
+ */
+function SetField({ d, setD, currency }: { d: Draft; setD: React.Dispatch<React.SetStateAction<Draft>>; currency: string }) {
+  const t = useT();
+  const [reading, setReading] = useState(false);
+  const items = d.setItems.length ? d.setItems : [""];
+  const setItems = (list: string[]) => setD((x) => ({ ...x, setItems: list }));
+  const readAi = async () => {
+    if (!d.images.length) return toast(t("Add the set's photos first."), "error");
+    setReading(true);
+    try {
+      const { items: found } = await api<{ items: string[] }>("/api/admin/set-items", { body: { images: d.images } });
+      if (found.length) setItems(found); else toast(t("The AI could not see the pieces. Type them in."), "error");
+    } catch (err: any) { toast(tr(err.message), "error"); } finally { setReading(false); }
+  };
+  return (
+    <div className="rounded-3xl bg-blush-soft p-4">
+      <Toggle on={d.isSet} onChange={(v) => setD((x) => ({ ...x, isSet: v }))} label={t("Value set")} hint={t("One box with several pieces, like a gift set, kit, duo or trio.")} />
+      {d.isSet && (
+        <div className="mt-4 grid gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="label !mb-0">{t("What's inside")}</span>
+            <button type="button" onClick={readAi} disabled={reading} className="btn-line btn-sm bg-white">{reading ? <Spinner className="h-4 w-4" /> : t("Read from photos with AI")}</button>
+          </div>
+          <div className="grid gap-1.5">
+            {items.map((it, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <span className="w-5 text-center text-[12px] font-semibold text-ink-mute">{i + 1}</span>
+                <input className="field h-10 flex-1 bg-white text-[13.5px]" value={it} placeholder="Lip liner 0.8 g"
+                  onChange={(e) => setItems(items.map((x, n) => (n === i ? e.target.value : x)))} />
+                <button type="button" onClick={() => setItems(items.filter((_, n) => n !== i))} className="flex h-8 w-8 items-center justify-center rounded-full text-ink-mute hover:bg-white hover:text-pink" aria-label={t("Remove")}><X size={14} /></button>
+              </div>
+            ))}
+          </div>
+          <button type="button" onClick={() => setItems([...items, ""])} className="flex items-center gap-1 justify-self-start text-[13px] font-semibold text-pink"><Plus size={15} />{t("Add a piece")}</button>
+          <Field label={t("Worth if bought one by one (optional)")} hint={t("Shows the shopper how much the set saves.")}>
+            <div className="relative max-w-[200px]">
+              <span className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-ink-mute">{currency}</span>
+              <input type="number" min={0} step={1} className="field bg-white ps-9" value={d.setValue ?? ""} onChange={(e) => setD((x) => ({ ...x, setValue: e.target.value === "" ? null : Number(e.target.value) }))} />
+            </div>
+          </Field>
+        </div>
+      )}
     </div>
   );
 }

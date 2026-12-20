@@ -63,7 +63,7 @@ export function Footer() {
           {LINKS.map(([href, label]) => <Link key={href} href={href} className="text-milk/75 hover:text-milk">{label}</Link>)}
         </nav>
         <form onSubmit={subscribe} className="flex h-12 w-full max-w-[320px] items-center rounded-full bg-milk/10 pl-5 pr-1 focus-within:ring-2 focus-within:ring-pink-glow">
-          <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="WhatsApp number for offers" aria-label="WhatsApp number or email"
+          <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Email or phone for offers" aria-label="Email or phone number for offers"
             className="h-full min-w-0 flex-1 bg-transparent text-[14.5px] outline-none placeholder:text-milk/50" />
           <button disabled={busy || !contact.trim()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pink transition hover:bg-pink-glow disabled:opacity-50" aria-label="Subscribe">
             {busy ? <Spinner className="h-4 w-4" /> : <Send size={16} />}

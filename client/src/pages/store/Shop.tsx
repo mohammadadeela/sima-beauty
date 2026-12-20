@@ -23,12 +23,12 @@ export default function Shop() {
   const mainCat = category?.parentId ? data?.categories.find((c) => c.id === category.parentId) : category;
   const subs = mainCat ? (data?.categories || []).filter((c) => c.parentId === mainCat.id) : [];
   const brand = data?.brands.find((b) => b.slug === get("brand"));
-  const title = get("q") ? `Results for "${get("q")}"` : brand && category ? `${brand.name} ${category.name}` : brand?.name || category?.name || (get("limited") ? "Limited edition" : get("sale") ? "On sale" : get("new") ? "Just landed" : "All makeup");
+  const title = get("q") ? `Results for "${get("q")}"` : brand && category ? `${brand.name} ${category.name}` : brand?.name || category?.name || (get("set") ? "Value sets" : get("limited") ? "Limited edition" : get("sale") ? "On sale" : get("new") ? "Just landed" : "All makeup");
   usePageTitle(title);
 
   const { data: products, isPlaceholderData, isLoading } = useProducts({
     category: get("category"), brand: get("brand"), family: get("family"), q: get("q"),
-    sale: get("sale") === "1", new: get("new") === "1", limited: get("limited") === "1", max: get("max"), sort: get("sort") || "popular",
+    sale: get("sale") === "1", new: get("new") === "1", limited: get("limited") === "1", set: get("set") === "1", max: get("max"), sort: get("sort") || "popular",
   });
 
   /** Change one filter and keep the rest. */
@@ -37,7 +37,7 @@ export default function Shop() {
     if (value) next.set(key, value); else next.delete(key);
     navigate(`/shop${next.toString() ? `?${next}` : ""}`, { replace: true });
   };
-  const activeCount = ["brand", "family", "sale", "new", "limited", "max"].filter((k) => get(k)).length;
+  const activeCount = ["brand", "family", "sale", "new", "limited", "set", "max"].filter((k) => get(k)).length;
   const cur = data?.settings.currency || "₪";
   // a brand with nothing on the shelf yet would only lead to an empty page
   // only the colour families that some product on the shelf actually has, in a fixed order
@@ -77,6 +77,7 @@ export default function Shop() {
         <div className="flex flex-wrap gap-2">
           <button onClick={() => set("sale", get("sale") ? "" : "1")} className={cx("chip", get("sale") && "chip-on")}>On sale</button>
           <button onClick={() => set("new", get("new") ? "" : "1")} className={cx("chip", get("new") && "chip-on")}>New in</button>
+          {(!!data?.setCount || !!get("set")) && <button onClick={() => set("set", get("set") ? "" : "1")} className={cx("chip", get("set") && "chip-on")}>Value sets</button>}
           {(!!data?.limitedCount || !!get("limited")) && <button onClick={() => set("limited", get("limited") ? "" : "1")} className={cx("chip", get("limited") && "chip-on")}>Limited edition</button>}
         </div>
       </FilterGroup>
