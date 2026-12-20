@@ -13,6 +13,7 @@ import { account } from "./routes/account";
 import { admin, UPLOAD_DIR } from "./routes/admin";
 import { seedDemo } from "./seed";
 import { renderPage } from "./seo";
+import { applyContactDefaults } from "./settings";
 
 const isProd = process.env.NODE_ENV === "production";
 const PORT = Number(process.env.PORT || 5001);
@@ -22,6 +23,7 @@ const SITE_URL = (process.env.SITE_URL || `http://localhost:${PORT}`).replace(/\
 async function main() {
   await migrate();
   await ensureAdmin();
+  await applyContactDefaults();
   if (process.env.SEED_DEMO === "true") await seedDemo();
 
   const app = express();

@@ -73,12 +73,12 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   guestCheckout: true,
 
-  whatsapp: "",
-  phone: "",
+  whatsapp: "970599441690",
+  phone: "+970599441690",
   email: "",
   address: "",
   hours: "Saturday – Thursday, 10:00 – 20:00",
-  instagram: "",
+  instagram: "https://www.instagram.com/sima.beauty4/",
   facebook: "",
   tiktok: "",
 
@@ -187,4 +187,27 @@ export async function saveSettings(input: unknown): Promise<Settings> {
   }
   cache = null;
   return getSettings();
+}
+
+/**
+ * The shop's own WhatsApp, phone and Instagram are the defaults above. A store
+ * whose settings were already saved with these fields empty would keep showing
+ * nothing, so this fills the empty ones once, at start-up. A marker stops it
+ * from running again: whatever the admin types or clears later stays.
+ */
+const CONTACT_MARK = "_contactDefaults";
+export async function applyContactDefaults(): Promise<void> {
+  const done = await pool.query("SELECT 1 FROM settings WHERE key = $1", [CONTACT_MARK]);
+  if (done.rowCount) return;
+  for (const key of ["whatsapp", "phone", "instagram"] as const) {
+    await pool.query(
+      `UPDATE settings SET value = $2::jsonb WHERE key = $1 AND value = '""'::jsonb`,
+      [key, JSON.stringify(DEFAULT_SETTINGS[key])],
+    );
+  }
+  await pool.query(
+    `INSERT INTO settings (key, value) VALUES ($1, '"v1"'::jsonb) ON CONFLICT (key) DO NOTHING`,
+    [CONTACT_MARK],
+  );
+  cache = null;
 }
