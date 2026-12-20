@@ -14,6 +14,7 @@ import { admin, UPLOAD_DIR } from "./routes/admin";
 import { seedDemo } from "./seed";
 import { renderPage } from "./seo";
 import { applyContactDefaults } from "./settings";
+import { applyDefaultBrands } from "./default-brands";
 
 const isProd = process.env.NODE_ENV === "production";
 const PORT = Number(process.env.PORT || 5001);
@@ -24,6 +25,7 @@ async function main() {
   await migrate();
   await ensureAdmin();
   await applyContactDefaults();
+  await applyDefaultBrands();
   if (process.env.SEED_DEMO === "true") await seedDemo();
 
   const app = express();
