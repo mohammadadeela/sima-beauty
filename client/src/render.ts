@@ -6,6 +6,7 @@ import {
 } from "three";
 import { frame, place } from "@/components/three/camera";
 import { paintTint, STILLS } from "@/components/three/products/catalog";
+import { logoReady } from "@/components/three/products/print";
 import { Studio } from "@/components/three/studio";
 
 const W = 640, H = 768;
@@ -27,6 +28,14 @@ const hole = new ShaderMaterial({
   vertexShader: "#include <common>\nvoid main() {\n#include <begin_vertex>\n#include <project_vertex>\n}",
   fragmentShader: "void main() { gl_FragColor = vec4(0.0); }",
   blending: NoBlending,
+});
+
+/** Like `hole`, but only where a print has ink: the letters are cut out of the tint. */
+const letters = (map: unknown) => new ShaderMaterial({
+  uniforms: { map: { value: map } },
+  vertexShader: "varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: "uniform sampler2D map;\nvarying vec2 vUv;\nvoid main() { if (texture2D(map, vUv).g < 0.5) discard; gl_FragColor = vec4(0.0); }",
+  blending: NoBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
 });
 
 /** Points on the model's surface, to frame it tightly. */
@@ -60,7 +69,7 @@ function renderArt(kind: ArtKind, mode: "base" | "shine"): string {
     const m = o as Mesh;
     if (!m.isMesh) return;
     own.push(...(Array.isArray(m.material) ? m.material : [m.material]));
-    if (mode === "shine" && !still.tint.includes(m)) m.material = hole;
+    if (mode === "shine" && !still.tint.includes(m)) m.material = m.userData.print ? letters(m.userData.print) : hole;
   });
   const fill = still.fill ?? 0.86;
   const v = frame(surfacePoints(scene), still.az, still.el, (camera.fov * Math.PI) / 180, W / H, fill, Math.min(0.94, fill + 0.02));
@@ -72,4 +81,6 @@ function renderArt(kind: ArtKind, mode: "base" | "shine"): string {
   return url;
 }
 
-Object.assign(window, { renderArt, ART_KINDS });
+// the prints need the logo picture and the fonts before a picture is taken
+const artReady = Promise.all([logoReady, document.fonts?.ready]).then(() => true);
+Object.assign(window, { renderArt, ART_KINDS, artReady });

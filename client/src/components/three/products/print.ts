@@ -1,4 +1,4 @@
-import { CanvasTexture, Color, CylinderGeometry, Mesh, MeshPhysicalMaterial, NoColorSpace } from "three";
+import { CanvasTexture, Color, CylinderGeometry, Mesh, MeshPhysicalMaterial, NoColorSpace, PlaneGeometry } from "three";
 
 /**
  * Brand printing for the hero products: the Sima wordmark and BEAUTY, laid on
@@ -28,12 +28,16 @@ export interface PrintOptions {
   caption?: { text: string; at: number; height: number };
   /** "foil" is champagne gold; otherwise a printed ink colour */
   ink: "foil" | string;
+  /** lift the wordmark off the middle, in units (for a label with lines under it) */
+  logoAt?: number;
+  /** lines of spaced capitals across the label: centre height from the middle, cap height */
+  lines?: { text: string; at: number; height: number; spacing?: number }[];
 }
 
 // The site logo (mascara "i", lips "m", BEAUTY under it), printed as one-colour foil.
 const LOGO_W = 720, LOGO_H = 361, NAME_H = 287; // the name block is the top 287 px
 let logo: HTMLImageElement | null = null;
-const logoReady: Promise<void> = new Promise((resolve) => {
+export const logoReady: Promise<void> = new Promise((resolve) => {
   if (typeof Image === "undefined") return resolve();
   const img = new Image();
   img.onload = () => { logo = img; resolve(); };
@@ -61,7 +65,7 @@ function drawLockup(ctx: CanvasRenderingContext2D, width: number) {
 
 /** Capitals with wide letter spacing, centred on x, baseline at y. */
 function spaced(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, size: number, spacing: number) {
-  ctx.font = `700 ${size}px Figtree, "Segoe UI", Arial, sans-serif`;
+  ctx.font = `700 ${size}px Figtree, Montserrat, "Segoe UI", Arial, sans-serif`;
   ctx.textBaseline = "alphabetic";
   const letters = text.split(""), gap = size * spacing;
   const widths = letters.map((l) => ctx.measureText(l).width);
@@ -87,9 +91,13 @@ export function printLabel(o: PrintOptions): Mesh {
     // along the axis: the name reads from the base towards the top, letters leaning back
     if (o.run === "along") ctx.rotate(-Math.PI / 2);
     ctx.save();
-    ctx.translate((o.shift ?? 0) * PX, 0);
+    ctx.translate((o.shift ?? 0) * PX, -(o.logoAt ?? 0) * PX);
     drawLockup(ctx, o.size * PX);
     ctx.restore();
+    if (o.lines) {
+      ctx.fillStyle = "#fff";
+      for (const l of o.lines) spaced(ctx, l.text, 0, -l.at * PX + (l.height * PX) / 2, (l.height * PX) / 0.72, l.spacing ?? 0.42);
+    }
     if (o.caption) {
       ctx.fillStyle = "#fff";
       // on the same centre line as the name (BEAUTY hangs below it); cap height is about 0.72 of the font size
@@ -118,5 +126,67 @@ export function printLabel(o: PrintOptions): Mesh {
   const mesh = new Mesh(geo, mat);
   mesh.renderOrder = 1;
   mesh.userData.repaint = paint;
+  mesh.userData.print = tex;
+  return mesh;
+}
+
+export interface FlatPrintOptions {
+  /** size of the printed area on the flat face, in units */
+  width: number;
+  height: number;
+  /** wordmark width, in units; its centre sits `logoAt` above the middle of the area */
+  size: number;
+  logoAt?: number;
+  /** lines of spaced capitals under the wordmark: text, centre height from the middle, cap height */
+  lines?: { text: string; at: number; height: number; spacing?: number }[];
+  /** thin rules across the label, at these heights from the middle */
+  rules?: { at: number; width: number }[];
+  ink: "foil" | string;
+}
+
+/**
+ * The same printing on a flat face (a perfume flacon, a foundation bottle): a
+ * plane laid a hair above the face, facing +z, centred on (0, 0). The caller
+ * moves it onto the face.
+ */
+export function printFlat(o: FlatPrintOptions): Mesh {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(o.width * PX);
+  canvas.height = Math.round(o.height * PX);
+  const ctx = canvas.getContext("2d")!;
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = NoColorSpace;
+  tex.anisotropy = 8;
+  const paint = () => {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.save();
+    ctx.translate(0, -(o.logoAt ?? 0) * PX);
+    drawLockup(ctx, o.size * PX);
+    ctx.restore();
+    ctx.fillStyle = "#fff";
+    for (const l of o.lines || []) spaced(ctx, l.text, 0, -l.at * PX + (l.height * PX) / 2, (l.height * PX) / 0.72, l.spacing ?? 0.42);
+    for (const r of o.rules || []) ctx.fillRect((-r.width / 2) * PX, -r.at * PX, r.width * PX, Math.max(2, 0.012 * PX));
+    tex.needsUpdate = true;
+  };
+  paint();
+  logoReady.then(paint).catch(() => {});
+  document.fonts?.ready.then(paint).catch(() => {});
+
+  const foil = o.ink === "foil";
+  const mat = new MeshPhysicalMaterial({
+    color: foil ? new Color().setRGB(0.93, 0.77, 0.52) : new Color(o.ink),
+    metalness: foil ? 1 : 0, roughness: foil ? 0.28 : 0.36,
+    emissive: foil ? new Color().setRGB(0.93, 0.77, 0.52).multiplyScalar(0.06) : new Color(0, 0, 0),
+    clearcoat: foil ? 0 : 1, clearcoatRoughness: 0.04,
+    alphaMap: tex, transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const mesh = new Mesh(new PlaneGeometry(o.width, o.height), mat);
+  mesh.renderOrder = 1;
+  mesh.userData.repaint = paint;
+  mesh.userData.print = tex;
   return mesh;
 }

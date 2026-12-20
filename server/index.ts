@@ -15,7 +15,7 @@ import { seedDemo } from "./seed";
 import { renderPage } from "./seo";
 import { applyContactDefaults, applyNoReturns } from "./settings";
 import { applyDefaultBrands } from "./default-brands";
-import { applyFragranceCategory } from "./fragrance";
+import { applyDefaultCategories } from "./default-categories";
 import { resetBulkQueue } from "./bulk";
 import { storeBundles } from "./bundles";
 import { detectSets } from "./products";
@@ -31,7 +31,7 @@ async function main() {
   await applyContactDefaults();
   await applyNoReturns();
   await applyDefaultBrands();
-  await applyFragranceCategory();
+  await applyDefaultCategories();
   await resetBulkQueue();
   await detectSets();
   if (process.env.SEED_DEMO === "true") await seedDemo();

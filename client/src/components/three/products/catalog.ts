@@ -5,6 +5,7 @@ import { champagne, lacquer, powder, withAO, withRelief } from "../materials";
 import { buildCompact, COMPACT } from "./compact";
 import { buildLipstick } from "./lipstick";
 import { buildMascara, MASC } from "./mascara";
+import { printFlat, printLabel } from "./print";
 
 /**
  * Every product type as a still model, used to render the pictures shown for
@@ -26,6 +27,7 @@ const WHITE = "#FFFFFF";
 /** Coloured liquid or cream seen through a glossy bottle wall. */
 const filled = () => withAO(new MeshPhysicalMaterial({ color: new Color(WHITE), roughness: 0.18, metalness: 0, specularIntensity: 0.7, clearcoat: 1, clearcoatRoughness: 0.03 }));
 const plum = () => lacquer("#2D0F24");
+const INK = "#2D0F24";
 const mesh = (g: Parameters<typeof lathe>[0] | ReturnType<typeof lathe>, m: Material) => new Mesh(Array.isArray(g) ? lathe(g, { segments: 128 }) : g, m);
 
 export const STILLS: Record<ArtKind, () => Still> = {
@@ -44,6 +46,8 @@ export const STILLS: Record<ArtKind, () => Still> = {
       body,
       mesh(cylinder(0.47, 6.85, 7.25, 0.02), champagne("polished")),
       mesh(lathe([{ r: 0, y: 7.25 }, { r: 0.6, y: 7.25, round: 0.03 }, { r: 0.6, y: 11.2, round: 0.2 }, { r: 0, y: 11.2 }], { segments: 224, flutes: { count: 24, depth: 0.025, from: 7.5, to: 11.0, fade: 0.15 } }), plum()),
+      // the name printed up the tube, as on a real gloss
+      printLabel({ radius: 0.695, y0: 1.0, y1: 5.6, center: 0, arc: 1.7, run: "along", size: 2.3, ink: INK }),
     );
     return { root, tint: [body], az: 0, el: 6 * DEG, fill: 0.9 };
   },
@@ -96,6 +100,11 @@ export const STILLS: Record<ArtKind, () => Still> = {
       mesh(cylinder(0.66, 6.3, 6.85, 0.02), champagne("polished")),
       mesh(cylinder(0.74, 6.85, 9.4, 0.12), plum()),
     );
+    const label = printFlat({ width: 1.86, height: 2.6, size: 1.5, logoAt: 0.42, ink: INK,
+      lines: [{ text: "FOUNDATION", at: -0.42, height: 0.1, spacing: 0.34 }, { text: "SKIN TINT", at: -0.68, height: 0.075, spacing: 0.4 }],
+      rules: [{ at: -0.16, width: 0.5 }] });
+    label.position.set(0, 3.5, 1.152);
+    root.add(label);
     root.rotation.y = 28 * DEG;
     return { root, tint: [body], az: 0, el: 8 * DEG, fill: 0.9 };
   },
@@ -119,6 +128,9 @@ export const STILLS: Record<ArtKind, () => Still> = {
       mesh(cylinder(0.55, 3.25, 3.65, 0.03), champagne("polished")),
       mesh(lathe([{ r: 0, y: 3.65 }, { r: 0.62, y: 3.65, round: 0.03 }, { r: 0.55, y: 8.4, round: 0.16 }, { r: 0, y: 8.4 }], { segments: 128 }), plum()),
     );
+    const label = printFlat({ width: 1.1, height: 1.4, size: 1.0, logoAt: 0.12, ink: "foil", rules: [{ at: -0.3, width: 0.36 }] });
+    label.position.set(0, 1.7, 1.552);
+    root.add(label);
     root.rotation.y = 32 * DEG;
     return { root, tint: [body], az: 0, el: 8 * DEG, fill: 0.9 };
   },
@@ -129,8 +141,33 @@ export const STILLS: Record<ArtKind, () => Still> = {
     const cap = mesh(lathe([{ r: 0, y: 5.25 }, { r: 1.02, y: 5.25, round: 0.06 }, { r: 1.02, y: 7.9, round: 0.32 }, { r: 0, y: 7.95 }], { segments: 224, flutes: { count: 28, depth: 0.03, from: 5.45, to: 7.6, fade: 0.12 } }), champagne("polished"));
     const neck = mesh(cylinder(0.5, 4.55, 4.95, 0.03), filled());
     const root = new Group().add(body, neck, mesh(cylinder(0.78, 4.9, 5.25, 0.05), champagne("satin")), cap);
+    // a gold-foil label, like a parfum flacon: wordmark, a fine rule, the name
+    const label = printFlat({ width: 3.5, height: 3.4, size: 2.4, logoAt: 0.5, ink: "foil",
+      lines: [{ text: "EAU DE PARFUM", at: -0.62, height: 0.15, spacing: 0.5 }],
+      rules: [{ at: -0.28, width: 0.8 }] });
+    label.position.set(0, 2.3, 1.153);
+    root.add(label);
     root.rotation.y = 24 * DEG;
     return { root, tint: [body, neck], az: 0, el: 9 * DEG, fill: 0.88 };
+  },
+
+  lotion: () => {
+    // a soft round bottle of body lotion with a pump: tinted body, gold collar, plum pump
+    const body = mesh([{ r: 0, y: 0 }, { r: 1.38, y: 0, round: 0.35 }, { r: 1.42, y: 5.4, round: 0.9 }, { r: 0.62, y: 6.35, round: 0.2 }, { r: 0.6, y: 6.6 }, { r: 0, y: 6.6 }], filled());
+    const head = new Mesh(slab(roundRectShape(1.9, 0.62, 0.28), 0.5, 0.18), plum());
+    head.position.set(0.45, 8.15, 0);
+    const nozzle = new Mesh(slab(roundRectShape(1.0, 0.24, 0.1), 0.24, 0.08), plum());
+    nozzle.position.set(1.65, 8.28, 0);
+    const root = new Group().add(
+      body,
+      mesh(cylinder(0.7, 6.5, 7.05, 0.06), champagne("polished")),
+      mesh(cylinder(0.2, 7.0, 8.2, 0.02), plum()),
+      head, nozzle,
+      printLabel({ radius: 1.432, y0: 1.6, y1: 4.7, center: 28 * DEG, arc: 1.7, run: "around", size: 1.75, logoAt: 0.35, ink: INK,
+        lines: [{ text: "BODY LOTION", at: -0.55, height: 0.13, spacing: 0.45 }] }),
+    );
+    root.rotation.y = -28 * DEG;
+    return { root, tint: [body], az: 0, el: 8 * DEG, fill: 0.9 };
   },
 
   brush: () => {

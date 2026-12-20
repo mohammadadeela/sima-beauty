@@ -68,6 +68,11 @@ export function FragranceBlock({ category, subs }: { category: Category; subs: C
               </span>
             ))}
 
+            {/* a body lotion of the same scent standing behind, as in a brand's campaign shot */}
+            <div className="absolute left-1/2 top-1/2 h-[170px] -translate-x-[115%] -translate-y-[38%] opacity-95 sm:h-[215px]">
+              <ProductArt kind="lotion" color={NOTES[(n + 1) % NOTES.length].hex} className="h-full -rotate-6 drop-shadow-[0_20px_24px_rgba(45,15,36,.18)]" />
+            </div>
+
             {/* the bottle, with mist rising from its cap */}
             <div className="absolute left-1/2 top-1/2 h-[230px] -translate-x-1/2 -translate-y-1/2 sm:h-[290px]">
               <div className="pointer-events-none absolute inset-x-[25%] -top-6 h-24" aria-hidden>

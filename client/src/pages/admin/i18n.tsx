@@ -77,6 +77,7 @@ export function LangSwitch({ className }: { className?: string }) {
 // ── Arabic ──
 
 const AR: Record<string, string> = {
+  "lotion": "لوشن",
   "Fragrance block": "بلوك العطور",
   "A perfume bottle that changes scent, with your perfumes and body mists. Shows when there is a Fragrance category.": "زجاجة عطر تتغيّر رائحتها ولونها، مع العطور والبودي مِست. يظهر عند وجود قسم العطور (Fragrance).",
   "Victoria's Secret block": "بلوك فيكتوريا سيكريت",

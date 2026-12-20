@@ -53,9 +53,9 @@ export default function Home() {
                 ) : (
                   <ProductArt kind={c.art} className="absolute inset-x-0 top-[6%] mx-auto h-[66%] drop-shadow-[0_16px_18px_rgba(38,16,28,.2)] transition-transform duration-500 group-hover:-translate-y-2 group-hover:rotate-[-8deg] group-hover:scale-110" />
                 )}
-                <span className="absolute inset-x-0 bottom-0 flex items-end justify-between p-3 sm:p-4">
-                  <span className="font-display text-xl font-semibold leading-none sm:text-[1.7rem]">{c.name}</span>
-                  <span className="hidden h-9 w-9 items-center justify-center rounded-full bg-ink text-milk transition-transform duration-300 group-hover:rotate-45 sm:flex"><ArrowUpRight size={17} /></span>
+                <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 sm:p-4">
+                  <span className={cx("min-w-0 font-display font-semibold leading-[1.05]", c.name.length > 9 ? "text-[1.05rem] sm:text-[1.3rem]" : "text-xl sm:text-[1.6rem]")}>{c.name}</span>
+                  <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-milk transition-transform duration-300 group-hover:rotate-45 sm:flex"><ArrowUpRight size={17} /></span>
                 </span>
               </Link>
             </Reveal>
@@ -193,7 +193,7 @@ function BundleRow({ bundles }: { bundles: Bundle[] }) {
  */
 function LimitedEdition({ products }: { products: Product[] }) {
   const row = useRef<HTMLDivElement>(null);
-  const many = products.length > 4;
+  const many = products.length > 5;
   const slide = (dir: number) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.8, behavior: "smooth" });
   const title = "Limited edition";
   return (
@@ -201,17 +201,15 @@ function LimitedEdition({ products }: { products: Product[] }) {
       <motion.div
         initial={{ opacity: 0, y: 40, scale: 0.98 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, margin: "-80px" }}
         transition={{ duration: 0.7, ease: [0.2, 0.7, 0.2, 1] }}
-        className="relative overflow-hidden rounded-[2.2rem] bg-[radial-gradient(ellipse_at_50%_0%,#5A1E45_0%,#3A1230_45%,#2D0F24_100%)] px-3.5 pb-6 pt-8 shadow-[0_40px_70px_-45px_rgba(45,15,36,.9)] sm:rounded-[2.8rem] sm:px-8 sm:pb-10 sm:pt-11 lg:px-10"
+        className="relative overflow-hidden rounded-[2rem] bg-[linear-gradient(165deg,#FAD3E4_0%,#FCE4EE_45%,#F8CFE0_100%)] px-3.5 pb-6 pt-7 sm:rounded-[2.4rem] sm:px-7 sm:pb-8 sm:pt-9 lg:px-9"
       >
         {/* soft light drifting behind the products */}
-        <span className="pointer-events-none absolute -left-24 top-1/3 h-80 w-80 animate-[drift_14s_ease-in-out_infinite] rounded-full bg-pink/30 blur-3xl" />
-        <span className="pointer-events-none absolute -right-20 -top-16 h-72 w-72 animate-[drift_18s_ease-in-out_infinite_reverse] rounded-full bg-[#FF8FBE]/25 blur-3xl" />
-        {/* a fine gold line framing the card, like a jewellery box */}
-        <span className="pointer-events-none absolute inset-2.5 rounded-[1.9rem] border border-[#E9C48A]/25 sm:inset-3.5 sm:rounded-[2.4rem]" />
+        <span className="pointer-events-none absolute -left-20 top-1/3 h-72 w-72 animate-[drift_14s_ease-in-out_infinite] rounded-full bg-white/50 blur-3xl" />
+        <span className="pointer-events-none absolute -right-16 -top-10 h-64 w-64 animate-[drift_18s_ease-in-out_infinite_reverse] rounded-full bg-[#F7A9C8]/40 blur-3xl" />
 
         <div className="relative flex items-center justify-center gap-2 sm:gap-6">
           <Arrow />
-          <h2 className="whitespace-nowrap text-center font-display text-[1.3rem] font-medium uppercase leading-none tracking-[0.12em] text-[#FFB8D6] min-[400px]:text-[1.5rem] sm:text-[2.4rem] sm:tracking-[0.18em] lg:text-[2.75rem]" aria-label={title}>
+          <h2 className="whitespace-nowrap text-center font-display text-[1.3rem] font-medium uppercase leading-none tracking-[0.12em] text-pink-deep min-[400px]:text-[1.45rem] sm:text-[1.9rem] sm:tracking-[0.18em] lg:text-[2.15rem]" aria-label={title}>
             {title.split("").map((ch, i) => (
               <motion.span key={i} aria-hidden className="inline-block" initial={{ opacity: 0, y: 18, filter: "blur(6px)" }} whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                 viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.25 + i * 0.045 }}>
@@ -222,30 +220,29 @@ function LimitedEdition({ products }: { products: Product[] }) {
           <Arrow flip />
         </div>
         <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 1.1, duration: 0.6 }}
-          className="relative mt-3 text-center text-[11.5px] font-semibold uppercase tracking-[0.3em] text-[#E9C48A] sm:text-[12.5px]">
+          className="relative mt-2.5 text-center text-[11px] font-semibold uppercase tracking-[0.3em] text-pink-deep/70 sm:text-[12px]">
           Only while stocks last
         </motion.p>
 
-        <div className="relative mt-6 sm:mt-8">
+        <div className="relative mt-5 sm:mt-7">
           {/* the row scrolls inside the card's own padding, so cards line up with the
               title and none is ever cut by the rounded edge: 2, 3 or 4 whole cards in view */}
           <div ref={row} className={cx(many
-            ? "no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-2 pt-1 sm:gap-5"
-            : "grid grid-cols-2 justify-center gap-3 sm:gap-5 md:grid-cols-[repeat(auto-fit,minmax(200px,250px))]")}>
+            ? "no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-2 pt-1 sm:gap-4"
+            : "grid grid-cols-2 justify-center gap-3 sm:gap-4 md:grid-cols-[repeat(auto-fit,minmax(180px,215px))]")}>
             {products.map((p, i) => (
               <motion.div key={p.id} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
                 transition={{ duration: 0.55, delay: 0.5 + Math.min(i, 6) * 0.09 }}
-                className={cx(many && "w-[calc((100%-0.75rem)/2)] shrink-0 snap-start sm:w-[calc((100%-2.5rem)/3)] lg:w-[calc((100%-3.75rem)/4)]")}>
-                {/* each piece on its own milk-white plate, so names and prices read clearly on the dark card */}
-                <div className="h-full rounded-[1.5rem] bg-milk p-2 pb-3 shadow-[0_18px_40px_-26px_rgba(0,0,0,.8)] sm:p-2.5 sm:pb-3.5"><ProductCard product={p} hideLimited /></div>
+                className={cx(many && "w-[calc((100%-0.75rem)/2)] shrink-0 snap-start sm:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-4rem)/5)]")}>
+                <ProductCard product={p} hideLimited />
               </motion.div>
             ))}
           </div>
           {many && (
             <div className="mt-5 flex items-center justify-center gap-2">
-              <button className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white transition hover:border-pink hover:bg-pink" onClick={() => slide(-1)} aria-label="Previous"><ArrowLeft size={18} /></button>
-              <Link href="/shop?limited=1" className="flex h-11 items-center rounded-full bg-pink px-6 text-[14px] font-semibold text-white shadow-[0_12px_26px_-12px_rgba(232,37,125,.9)] transition hover:bg-pink-deep">See all</Link>
-              <button className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/5 text-white transition hover:border-pink hover:bg-pink" onClick={() => slide(1)} aria-label="Next"><ArrowRight size={18} /></button>
+              <button className="flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-pink-deep shadow-soft transition hover:bg-pink-deep hover:text-white" onClick={() => slide(-1)} aria-label="Previous"><ArrowLeft size={17} /></button>
+              <Link href="/shop?limited=1" className="flex h-10 items-center rounded-full bg-pink-deep px-6 text-[13.5px] font-semibold text-white shadow-soft transition hover:bg-[#8F0E49]">See all</Link>
+              <button className="flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-pink-deep shadow-soft transition hover:bg-pink-deep hover:text-white" onClick={() => slide(1)} aria-label="Next"><ArrowRight size={17} /></button>
             </div>
           )}
         </div>
@@ -257,7 +254,7 @@ function LimitedEdition({ products }: { products: Product[] }) {
 /** A hand-drawn arrow curling down towards the products; it draws itself in, then sways. */
 function Arrow({ flip }: { flip?: boolean }) {
   return (
-    <motion.svg viewBox="0 0 64 48" fill="none" aria-hidden className={cx("h-6 w-8 shrink-0 text-pink sm:h-12 sm:w-16", flip && "-scale-x-100")}
+    <motion.svg viewBox="0 0 64 48" fill="none" aria-hidden className={cx("h-6 w-8 shrink-0 text-pink-deep sm:h-10 sm:w-14", flip && "-scale-x-100")}
       animate={{ y: [0, 4, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut", delay: 1.4 }}>
       <motion.path d="M58 8 C 34 2, 12 10, 10 38" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"
         initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 0.9, delay: 0.3, ease: "easeInOut" }} />

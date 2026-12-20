@@ -2,10 +2,10 @@
 
 export type ArtKind =
   | "lipstick" | "gloss" | "liner" | "mascara" | "palette"
-  | "foundation" | "compact" | "polish" | "brush" | "perfume";
+  | "foundation" | "compact" | "polish" | "brush" | "perfume" | "lotion";
 
 export const ART_KINDS: ArtKind[] = [
-  "lipstick", "gloss", "liner", "mascara", "palette", "foundation", "compact", "polish", "brush", "perfume",
+  "lipstick", "gloss", "liner", "mascara", "palette", "foundation", "compact", "polish", "brush", "perfume", "lotion",
 ];
 
 /**
