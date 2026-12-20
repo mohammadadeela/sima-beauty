@@ -30,6 +30,7 @@ export default function Home() {
   if (!data) return <div className="-mt-16 h-screen bg-ink lg:-mt-[72px]" />;
   const { settings, categories, brands } = data;
   const featuredBrands = brands.filter((b) => b.isFeatured);
+  const mains = categories.filter((c) => !c.parentId);
   const vs = brands.find((b) => b.isActive !== false && /victoria/i.test(b.name));
   const fragrance = categories.find((c) => !c.parentId && (c.art === "perfume" || /fragran|perfum|parfum|عطر|عطور/i.test(c.name)));
   const hasProducts = !!any.data?.length;
@@ -44,17 +45,18 @@ export default function Home() {
       {/* Categories */}
       <section className="wrap">
         <SectionHead title="Shop by category" href="/shop" action="See everything" />
-        <div className="mt-6 grid grid-cols-3 gap-2.5 sm:gap-4 lg:grid-cols-6">
-          {categories.filter((c) => !c.parentId).map((c, i) => (
+        {/* rows always come out full on a computer: 10 categories as 5 + 5, 8 as 4 + 4 */}
+        <div className="mt-6 grid grid-cols-3 gap-2.5 sm:gap-4 lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))]" style={{ ["--cols" as any]: tileCols(mains.length) }}>
+          {mains.map((c, i) => (
             <Reveal key={c.id} delay={i * 0.05}>
               <Link href={`/shop?category=${c.slug}`} className="group relative block aspect-[3/4] overflow-hidden rounded-[1.6rem] sm:rounded-blob" style={{ background: c.color }}>
                 {c.image ? (
                   <img src={c.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
                 ) : (
-                  <ProductArt kind={c.art} className="absolute inset-x-0 top-[6%] mx-auto h-[66%] drop-shadow-[0_16px_18px_rgba(38,16,28,.2)] transition-transform duration-500 group-hover:-translate-y-2 group-hover:rotate-[-8deg] group-hover:scale-110" />
+                  <ProductArt kind={c.art} className="absolute inset-x-0 top-[4%] mx-auto h-[72%] drop-shadow-[0_16px_18px_rgba(38,16,28,.2)] transition-transform duration-500 group-hover:-translate-y-2 group-hover:rotate-[-8deg] group-hover:scale-110" />
                 )}
                 <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3 sm:p-4">
-                  <span className={cx("min-w-0 font-display font-semibold leading-[1.05]", c.name.length > 9 ? "text-[1.05rem] sm:text-[1.3rem]" : "text-xl sm:text-[1.6rem]")}>{c.name}</span>
+                  <span className={cx("min-w-0 truncate whitespace-nowrap font-display font-semibold leading-[1.1]", c.name.length >= 9 ? "text-[1.05rem] sm:text-[1.35rem]" : "text-xl sm:text-[1.6rem]")}>{c.name}</span>
                   <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-milk transition-transform duration-300 group-hover:rotate-45 sm:flex"><ArrowUpRight size={17} /></span>
                 </span>
               </Link>
@@ -97,6 +99,13 @@ export default function Home() {
  * The brands the admin switched on, as two slow rows drifting in opposite
  * directions (they pause under the finger or the mouse). A short list sits still.
  */
+/** How many category tiles a row holds on a computer, so the last row is never half empty. */
+function tileCols(n: number) {
+  if (n <= 6) return Math.max(n, 3);
+  for (const c of [6, 5, 4]) if (n % c === 0) return c;
+  return n % 6 >= 4 ? 6 : n % 5 >= 3 ? 5 : 6;
+}
+
 function BrandWall({ brands }: { brands: Brand[] }) {
   const tile = (b: Brand) => (
     <Link key={b.id} href={`/shop?brand=${b.slug}`}
