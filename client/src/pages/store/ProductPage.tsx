@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearch } from "wouter";
 import { motion } from "framer-motion";
-import { BadgeCheck, Banknote, Check, ChevronRight, RefreshCw, ShoppingBag, Truck } from "lucide-react";
+import { Check, ChevronRight, ShoppingBag, X } from "lucide-react";
 import type { Bundle, Product, Review } from "@shared/types";
 import { BundleCard } from "@/components/product/BundleCard";
+import { ProductArt } from "@/components/brand/ProductArt";
+import { TrustRow } from "@/components/product/TrustRow";
 import { ProductVisual, Rail, WishButton } from "@/components/product/ProductCard";
 import { Accordion, Empty, Qty, Rating, Spinner } from "@/components/ui/basics";
 import { usePageTitle } from "@/components/layout/StoreLayout";
@@ -43,7 +45,8 @@ function Details({ product, reviews, related, bundles }: { product: Product; rev
   const settings = useSettings();
   const cur = settings?.currency || "₪";
   const wantedShade = Number(new URLSearchParams(useSearch()).get("shade"));
-  const [shadeId, setShadeId] = useState(() => product.shades.find((s) => s.id === wantedShade)?.id ?? firstAvailable(product)?.id);
+  // null: the shopper cleared the shade (the ⊗ on the chosen tile) and must pick one again
+  const [shadeId, setShadeId] = useState<number | null | undefined>(() => product.shades.find((s) => s.id === wantedShade)?.id ?? firstAvailable(product)?.id);
   const [photo, setPhoto] = useState(0);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
@@ -55,11 +58,12 @@ function Details({ product, reviews, related, bundles }: { product: Product; rev
 
   useEffect(() => { pushRecent(product.id); }, [product.id, pushRecent]);
 
-  const shade = product.shades.find((s) => s.id === shadeId) || product.shades[0];
   const shaded = hasShades(product);
+  const shade = shaded ? (shadeId === null ? undefined : product.shades.find((s) => s.id === shadeId) || product.shades[0]) : product.shades[0];
+  const needShade = shaded && !shade;
   const stock = shade?.stock ?? 0;
-  const soldOut = stock <= 0;
-  const low = settings?.lowStockOn && !soldOut && stock <= settings.lowStockAt;
+  const soldOut = !needShade && stock <= 0;
+  const low = !!shade && settings?.lowStockOn && !soldOut && stock <= settings.lowStockAt;
   const photos = [...(shade?.image ? [shade.image] : []), ...product.images];
   // the videos come right after the first photo, so they are seen without scrolling the thumbnails
   const media: { src: string; video: boolean }[] = [
@@ -71,6 +75,11 @@ function Details({ product, reviews, related, bundles }: { product: Product; rev
   const mainPhoto = current && !current.video ? current.src : current ? undefined : photos[0];
 
   const addToBag = (e: React.MouseEvent) => {
+    if (needShade) {
+      toast("Pick a shade first");
+      document.getElementById("shade-picker")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     if (!shade || soldOut) return;
     burstHearts(e, shade.hex || undefined);
     add(shade.id, Math.min(qty, stock));
@@ -78,18 +87,12 @@ function Details({ product, reviews, related, bundles }: { product: Product; rev
     setTimeout(() => { openBag(true); setAdded(false); }, 650);
   };
 
-  const buyLabel = soldOut ? "Sold out" : added ? (
+  const buyLabel = needShade ? "Pick a shade" : soldOut ? "Sold out" : added ? (
     <span className="flex animate-pop items-center gap-2"><Check size={19} />Added to bag</span>
   ) : (
     <><ShoppingBag size={19} />Add to bag<span className="price ml-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[14px]">{money(finalPrice(product) * qty, cur)}</span></>
   );
 
-  const perks = [
-    { icon: BadgeCheck, text: "100% original" },
-    { icon: Banknote, text: "Cash on delivery" },
-    { icon: Truck, text: settings?.freeShippingOn ? `Free delivery over ${money(settings.freeShippingOver, cur)}` : "Fast delivery" },
-    { icon: RefreshCw, text: "Exchange within one day" },
-  ];
 
   return (
     <div className="pb-28 lg:pb-16">
@@ -147,33 +150,33 @@ function Details({ product, reviews, related, bundles }: { product: Product; rev
           </p>
 
           {product.isLimited && (
-            <div className="mt-5 flex items-center gap-3 rounded-2xl bg-[linear-gradient(110deg,#FCE1ED,#FFF3F8)] px-4 py-3 ring-1 ring-[#A8336A]/15">
+            <div className="mt-5 flex items-center gap-3 rounded-2xl bg-[linear-gradient(110deg,#FCE1ED,#FFF3F8)] px-4 py-3 ring-1 ring-[#B3125C]/15">
               <span className="tag-limited shrink-0">Limited edition</span>
               <p className="text-[13.5px] leading-snug text-ink-soft">A limited run. Once it sells out, it won't be back.</p>
             </div>
           )}
 
           {product.isSet && (
-            <div className="mt-5 rounded-3xl bg-white p-4 ring-1 ring-[#A8336A]/10 sm:p-5">
+            <div className="mt-5 rounded-3xl bg-white p-4 ring-1 ring-[#B3125C]/10 sm:p-5">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-display text-xl font-semibold">What's inside</p>
-                <span className="rounded-full bg-[#A8336A]/10 px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.12em] text-[#A8336A]">{product.setItems?.length ? `${product.setItems.length} pieces in one box` : "Value set"}</span>
+                <span className="rounded-full bg-[#B3125C]/10 px-2.5 py-1 text-[11.5px] font-bold uppercase tracking-[0.12em] text-[#B3125C]">{product.setItems?.length ? `${product.setItems.length} pieces in one box` : "Value set"}</span>
               </div>
               {!!product.setItems?.length && (
                 <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                   {product.setItems.map((it, i) => (
                     <motion.li key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.05 }}
                       className="flex items-start gap-2.5 rounded-2xl bg-blush-soft px-3 py-2.5 text-[13.5px] leading-snug">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#A8336A] text-[10.5px] font-bold text-white">{i + 1}</span>{it}
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#B3125C] text-[10.5px] font-bold text-white">{i + 1}</span>{it}
                     </motion.li>
                   ))}
                 </ul>
               )}
               {product.setValue != null && product.setValue > finalPrice(product) && (
                 <div className="mt-4">
-                  <div className="flex h-2 overflow-hidden rounded-full bg-[#A8336A]/15"><span className="h-full rounded-full bg-gradient-to-r from-pink to-[#A8336A]" style={{ width: `${Math.round((finalPrice(product) / product.setValue) * 100)}%` }} /></div>
+                  <div className="flex h-2 overflow-hidden rounded-full bg-[#B3125C]/15"><span className="h-full rounded-full bg-gradient-to-r from-pink to-[#B3125C]" style={{ width: `${Math.round((finalPrice(product) / product.setValue) * 100)}%` }} /></div>
                   <p className="mt-1.5 flex justify-between text-[12.5px] font-semibold text-ink-mute">
-                    <span>Worth {money(product.setValue, cur)} one by one</span><span className="text-[#A8336A]">You save {money(product.setValue - finalPrice(product), cur)}</span>
+                    <span>Worth {money(product.setValue, cur)} one by one</span><span className="text-[#B3125C]">You save {money(product.setValue - finalPrice(product), cur)}</span>
                   </p>
                 </div>
               )}
@@ -181,18 +184,42 @@ function Details({ product, reviews, related, bundles }: { product: Product; rev
           )}
 
           {shaded && (
-            <div className="mt-6">
-              <p className="text-[14px] text-ink-soft">Shade: <span className="font-semibold text-ink">{shade?.name}</span>{soldOut && <span className="ml-2 text-pink-deep">Sold out</span>}</p>
-              <div className="mt-2.5 flex flex-wrap gap-2.5">
-                {product.shades.map((s) => (
-                  <button
-                    key={s.id} onClick={() => { setShadeId(s.id); setPhoto(0); setQty(1); }} title={s.name} aria-label={`${s.name}${s.stock <= 0 ? ", sold out" : ""}`} aria-pressed={s.id === shade?.id}
-                    className={cx("relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-black/10 transition", s.id === shade?.id ? "ring-2 ring-ink ring-offset-[3px] ring-offset-milk" : "hover:scale-110")}
-                    style={{ background: s.hex || "#eee" }}
-                  >
-                    {s.stock <= 0 && <span className="absolute h-[2px] w-[140%] rotate-45 bg-white/90" />}
-                  </button>
-                ))}
+            <div id="shade-picker" className="mt-6 scroll-mt-28">
+              <p className="flex items-baseline gap-1.5 text-[15px] text-ink-mute">
+                Shade:<span className="text-[17px] text-ink-soft">{shade?.name || "pick one"}</span>
+                {shade && soldOut && <span className="ml-1 text-[13px] font-semibold text-pink-deep">Sold out</span>}
+                <span className="ml-auto text-[12.5px]">{product.shades.length} shades</span>
+              </p>
+              <div className="no-scrollbar -mx-4 mt-3 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+                {product.shades.map((s) => {
+                  const on = s.id === shade?.id, out = s.stock <= 0;
+                  return (
+                    <div key={s.id} className="relative w-[29%] shrink-0 snap-start sm:w-[122px]">
+                      <button
+                        type="button" onClick={() => { setShadeId(s.id); setPhoto(0); setQty(1); }}
+                        aria-label={`${s.name}${out ? ", sold out" : ""}`} aria-pressed={on}
+                        className={cx("block w-full rounded-[14px] border-2 bg-white p-1.5 text-center transition",
+                          on ? "border-ink shadow-[0_10px_24px_-16px_rgba(45,15,36,.7)]" : "border-transparent hover:border-ink/20")}
+                      >
+                        <span className={cx("relative block aspect-square overflow-hidden rounded-[10px] bg-blush-soft", out && "opacity-40")}>
+                          {s.image ? <img src={s.image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                            : <span className="flex h-full w-full items-center justify-center" style={{ background: `linear-gradient(160deg, #fff 0%, ${s.hex || "#f3d6e1"}33 100%)` }}>
+                                <ProductArt kind={product.art} color={s.hex || undefined} className="h-[88%]" />
+                              </span>}
+                          {/* sold out: struck through corner to corner */}
+                          {out && <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden><line x1="100" y1="0" x2="0" y2="100" stroke="#2D0F24" strokeOpacity=".55" strokeWidth="1.4" vectorEffect="non-scaling-stroke" /></svg>}
+                        </span>
+                        <span className={cx("mt-1.5 block truncate px-0.5 pb-0.5 text-[13.5px]", on ? "font-bold text-ink" : out ? "text-ink-mute/70" : "text-ink-soft")}>{s.name}</span>
+                      </button>
+                      {on && (
+                        <button type="button" onClick={() => setShadeId(null)} aria-label="Clear the shade"
+                          className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-white text-ink shadow-[0_2px_8px_rgba(45,15,36,.25)] ring-1 ring-ink/70">
+                          <X size={14} strokeWidth={2.6} />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -210,18 +237,14 @@ function Details({ product, reviews, related, bundles }: { product: Product; rev
             </p>
           )}
 
-          <ul className="mt-5 grid grid-cols-2 gap-2">
-            {perks.map((p) => (
-              <li key={p.text} className="flex items-center gap-2.5 rounded-2xl bg-white px-3.5 py-3 text-[13.5px] font-medium text-ink-soft"><p.icon size={18} className="shrink-0 text-pink" />{p.text}</li>
-            ))}
-          </ul>
+          <TrustRow className="mt-5" />
 
           <div className="mt-6 border-t border-ink/10">
             {product.description && <Accordion title="About this product" defaultOpen>{product.description}</Accordion>}
             {product.howToUse && <Accordion title="How to use">{product.howToUse}</Accordion>}
             {product.ingredients && <Accordion title="Ingredients">{product.ingredients}</Accordion>}
-            <Accordion title="Delivery and exchange">
-              {[...(settings?.shippingPolicy.slice(0, 2) || []), ...(settings?.exchangePolicy.slice(0, 3) || [])].join("\n")}
+            <Accordion title="Delivery">
+              {[...(settings?.shippingPolicy.slice(0, 2) || []), ...(settings?.exchangePolicy.slice(0, 2) || [])].join("\n")}
             </Accordion>
           </div>
         </div>
@@ -230,7 +253,7 @@ function Details({ product, reviews, related, bundles }: { product: Product; rev
       {bundles.length > 0 && (
         <section className="wrap mt-14">
           <div className="rounded-blob bg-[linear-gradient(165deg,#FAD3E4_0%,#FCE4EE_60%,#FFF1F7_100%)] p-4 sm:p-7">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.3em] text-[#A8336A]">Pay less for more</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.3em] text-[#B3125C]">Pay less for more</p>
             <h2 className="mt-1.5 text-[1.9rem] font-semibold leading-none sm:text-[2.4rem]">Get it in a bundle</h2>
             <div className="no-scrollbar -mx-4 mt-5 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:px-0 lg:grid-cols-3">
               {bundles.slice(0, 3).map((b) => <div key={b.id} className="w-[80%] shrink-0 snap-start sm:w-auto"><BundleCard bundle={b} /></div>)}

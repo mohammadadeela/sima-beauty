@@ -19,7 +19,7 @@ const ld = (data: unknown) => `<script type="application/ld+json">${JSON.stringi
 interface Head { title: string; description: string; path: string; image?: string; noindex?: boolean; status?: number; data?: unknown[] }
 
 const PRIVATE = /^\/(admin|checkout|account|order|wishlist|track)(\/|$)/;
-const HELP: Record<string, string> = { delivery: "Delivery and exchange", faq: "Questions", contact: "Contact us", policies: "Privacy and terms" };
+const HELP: Record<string, string> = { delivery: "Delivery", faq: "Questions", contact: "Contact us", policies: "Privacy and terms" };
 
 async function headFor(req: Request, site: string): Promise<Head> {
   const s = await getSettings();

@@ -77,6 +77,13 @@ export function LangSwitch({ className }: { className?: string }) {
 // ── Arabic ──
 
 const AR: Record<string, string> = {
+  "Fragrance block": "بلوك العطور",
+  "A perfume bottle that changes scent, with your perfumes and body mists. Shows when there is a Fragrance category.": "زجاجة عطر تتغيّر رائحتها ولونها، مع العطور والبودي مِست. يظهر عند وجود قسم العطور (Fragrance).",
+  "Victoria's Secret block": "بلوك فيكتوريا سيكريت",
+  "The pink-striped block with the VS logo and the brand's products. Until you add them it says Coming soon.": "البلوك المخطط بالزهري مع شعار VS ومنتجات الماركة. إلى أن تضيف منتجاتها يظهر فيه «قريبًا».",
+  "No returns or exchanges": "لا ترجيع ولا تبديل",
+  "The shop takes no returns or exchanges. These lines show on the Delivery page and on every product page.": "المتجر لا يقبل ترجيع ولا تبديل. هذه الأسطر تظهر في صفحة التوصيل وفي صفحة كل منتج.",
+  "One point per line. Shown on the Delivery page.": "نقطة في كل سطر. تظهر في صفحة التوصيل.",
   "The thin pink strip at the very top. On phones the messages slide across; on computers they change one by one.": "الشريط الوردي الرفيع أعلى الموقع. على التلفون تتحرك الرسائل بشكل متواصل، وعلى الكمبيوتر تتبدّل واحدة تلو الأخرى.",
   "Leave your email or phone number and unlock your code.": "اترك إيميلك أو رقم تلفونك واحصل على كودك.",
   // value sets, fragrance

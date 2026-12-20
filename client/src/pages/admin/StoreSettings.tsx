@@ -62,8 +62,8 @@ export default function StoreSettings() {
           </div>
         </Card>
 
-        <Card title={t("Delivery policy")} hint={t("One point per line. Shown on the Delivery and exchange page.")}><ListEditor multiline items={s.shippingPolicy} onChange={(v) => set("shippingPolicy", v)} addLabel={t("Add point")} /></Card>
-        <Card title={t("Return and exchange policy")} hint={t("Also shown on every product page.")}>
+        <Card title={t("Delivery policy")} hint={t("One point per line. Shown on the Delivery page.")}><ListEditor multiline items={s.shippingPolicy} onChange={(v) => set("shippingPolicy", v)} addLabel={t("Add point")} /></Card>
+        <Card title={t("No returns or exchanges")} hint={t("The shop takes no returns or exchanges. These lines show on the Delivery page and on every product page.")}>
           <ListEditor multiline items={s.exchangePolicy} onChange={(v) => set("exchangePolicy", v)} addLabel={t("Add point")} />
           <Field label={t("Note at the bottom")} className="mt-4"><input className="field" value={s.policyNote} onChange={(e) => set("policyNote", e.target.value)} /></Field>
         </Card>

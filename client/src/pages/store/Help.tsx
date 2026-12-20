@@ -9,7 +9,7 @@ import { cx, money, whatsappLink } from "@/lib/format";
 import { useSettings } from "@/lib/queries";
 import { toast } from "@/lib/store";
 
-const TABS = [["delivery", "Delivery and exchange"], ["faq", "Questions"], ["contact", "Contact us"], ["policies", "Privacy and terms"]] as const;
+const TABS = [["delivery", "Delivery"], ["faq", "Questions"], ["contact", "Contact us"], ["policies", "Privacy and terms"]] as const;
 // old links keep working
 const ALIAS: Record<string, string> = { privacy: "policies", terms: "policies", about: "contact" };
 
@@ -71,7 +71,7 @@ function Delivery({ s }: { s: Settings }) {
       </div>
       {s.freeShippingOn && <p className="rounded-3xl bg-pink px-5 py-4 text-center font-display text-xl font-semibold italic text-white">Free delivery on orders over {money(s.freeShippingOver, s.currency)}</p>}
       <Lines title="Delivery" items={s.shippingPolicy} />
-      <Lines title="Returns and exchange" items={s.exchangePolicy} />
+      <Lines title="All sales are final" items={s.exchangePolicy} />
       {s.policyNote && <p className="rounded-3xl bg-blush-soft px-5 py-4 text-[14.5px] text-ink-soft">{s.policyNote}</p>}
     </div>
   );

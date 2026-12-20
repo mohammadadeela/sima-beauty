@@ -54,6 +54,8 @@ export default function Storefront() {
           <div className="grid gap-4">
             <Toggle on={s.shadeMatchOn} onChange={(v) => set("shadeMatchOn", v)} label={t("\"Find your shade\" compact")} hint={t("A powder compact opens; shoppers tap a colour and see matching products.")} />
             <Toggle on={s.brandsOn !== false} onChange={(v) => set("brandsOn", v)} label={t("Shop by brand")} hint={t("Two moving rows of brands. Pick which brands show in Categories and brands.")} />
+            <Toggle on={s.vsOn !== false} onChange={(v) => set("vsOn", v)} label={t("Victoria's Secret block")} hint={t("The pink-striped block with the VS logo and the brand's products. Until you add them it says Coming soon.")} />
+            <Toggle on={s.fragranceOn !== false} onChange={(v) => set("fragranceOn", v)} label={t("Fragrance block")} hint={t("A perfume bottle that changes scent, with your perfumes and body mists. Shows when there is a Fragrance category.")} />
             <Toggle on={s.lashOn} onChange={(v) => set("lashOn", v)} label={t("Mascara close-up banner")} hint={t("The mascara opens and the wand comes out as people scroll.")} />
             {s.lashOn && (
               <div className="grid gap-3 sm:grid-cols-2">

@@ -42,7 +42,7 @@ export function WishButton({ id, className }: { id: number; className?: string }
   );
 }
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product, hideLimited }: { product: Product; hideLimited?: boolean }) {
   const settings = useSettings();
   const [shadeId, setShadeId] = useState(() => firstAvailable(product)?.id);
   const shade = product.shades.find((s) => s.id === shadeId) || product.shades[0];
@@ -68,11 +68,14 @@ export function ProductCard({ product }: { product: Product }) {
           className={cx("aspect-[4/5] w-full", soldOut && "opacity-45")}
           artClass="transition-transform duration-500 group-hover:-translate-y-2 group-hover:rotate-[-5deg] group-hover:scale-105"
         />
+        {/* at most two tags, so the photo stays clear */}
         <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
-          {product.isLimited && <span className="tag-limited"><span className="sm:hidden">Limited</span><span className="hidden sm:inline">Limited edition</span></span>}
-          {onSale(product) && !soldOut && <span className="tag bg-pink text-white">Sale</span>}
-          {product.isNew && !soldOut && <span className="tag bg-ink text-milk">New</span>}
-          {product.isSet && <span className="tag bg-white text-[#A8336A] ring-1 ring-[#A8336A]/25">{product.setItems?.length ? `Set of ${product.setItems.length}` : "Value set"}</span>}
+          {[
+            product.isLimited && !hideLimited && <span key="l" className="tag-limited"><span className="sm:hidden">Limited</span><span className="hidden sm:inline">Limited edition</span></span>,
+            onSale(product) && !soldOut && <span key="s" className="tag bg-pink text-white">Sale</span>,
+            product.isSet && <span key="v" className="tag bg-white text-[#B3125C] ring-1 ring-[#B3125C]/25">{product.setItems?.length ? `Set of ${product.setItems.length}` : "Value set"}</span>,
+            product.isNew && !soldOut && <span key="n" className="tag bg-ink text-milk">New</span>,
+          ].filter(Boolean).slice(0, 2)}
         </div>
         {soldOut && (
           <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-milk">Sold out</span>

@@ -43,7 +43,7 @@ export function SetCard({ product, className }: { product: Product; className?: 
           className={cx("aspect-[4/5] w-full transition-transform duration-700 group-hover:scale-[1.04]", soldOut && "opacity-45")} />
 
         {/* the ribbon of the box */}
-        <span className={cx("absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-[#A8336A]/90 to-[#A8336A]/0 px-3.5 pb-8 pt-3 text-white transition duration-500 group-hover:-translate-y-full", open && "-translate-y-full")}>
+        <span className={cx("absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-[#B3125C]/90 to-[#B3125C]/0 px-3.5 pb-8 pt-3 text-white transition duration-500 group-hover:-translate-y-full", open && "-translate-y-full")}>
           <span className="text-[11px] font-bold uppercase tracking-[0.16em]">{items.length ? `${items.length} pieces inside` : "Value set"}</span>
         </span>
 
@@ -62,12 +62,12 @@ export function SetCard({ product, className }: { product: Product; className?: 
 
         {items.length > 0 && (
           <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((o) => !o); }} aria-expanded={open}
-            className="absolute bottom-3 right-3 z-[1] flex h-8 items-center gap-1 rounded-full bg-white/90 px-3 text-[12px] font-semibold text-[#A8336A] shadow-soft backdrop-blur [@media(hover:hover)]:hidden">
+            className="absolute bottom-3 right-3 z-[1] flex h-8 items-center gap-1 rounded-full bg-white/90 px-3 text-[12px] font-semibold text-[#B3125C] shadow-soft backdrop-blur [@media(hover:hover)]:hidden">
             {open ? <><X size={13} />Close</> : "See inside"}
           </button>
         )}
         {saving > 0 && !soldOut && (
-          <span className={cx("absolute bottom-3 left-3 rounded-full bg-white px-2.5 py-1 text-[12px] font-bold text-[#A8336A] shadow-soft transition duration-300 group-hover:opacity-0", open && "opacity-0")}>Save {money(saving, cur)}</span>
+          <span className={cx("absolute bottom-3 left-3 rounded-full bg-white px-2.5 py-1 text-[12px] font-bold text-[#B3125C] shadow-soft transition duration-300 group-hover:opacity-0", open && "opacity-0")}>Save {money(saving, cur)}</span>
         )}
         {soldOut && <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-milk">Sold out</span>}
       </Link>

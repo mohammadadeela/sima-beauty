@@ -13,7 +13,7 @@ import { account } from "./routes/account";
 import { admin, UPLOAD_DIR } from "./routes/admin";
 import { seedDemo } from "./seed";
 import { renderPage } from "./seo";
-import { applyContactDefaults } from "./settings";
+import { applyContactDefaults, applyNoReturns } from "./settings";
 import { applyDefaultBrands } from "./default-brands";
 import { applyFragranceCategory } from "./fragrance";
 import { resetBulkQueue } from "./bulk";
@@ -29,6 +29,7 @@ async function main() {
   await migrate();
   await ensureAdmin();
   await applyContactDefaults();
+  await applyNoReturns();
   await applyDefaultBrands();
   await applyFragranceCategory();
   await resetBulkQueue();

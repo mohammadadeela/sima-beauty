@@ -159,6 +159,10 @@ export interface Settings {
   banners: Banner[];
   shadeMatchOn: boolean;
   brandsOn: boolean;
+  /** the Victoria's Secret block on the home page */
+  vsOn?: boolean;
+  /** the fragrance block on the home page */
+  fragranceOn?: boolean;
   lashOn: boolean;
   lashTitle: string;
   lashText: string;

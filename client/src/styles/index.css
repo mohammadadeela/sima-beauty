@@ -45,7 +45,7 @@
   .tag { @apply inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-semibold; }
   /* Limited edition: the logo's raspberry, with a slow light passing over it */
   .tag-limited { @apply inline-flex h-6 items-center rounded-full px-2.5 font-bold uppercase tracking-[0.1em] text-white; font-size: 10px;
-    background: linear-gradient(110deg, #A8336A 0%, #A8336A 40%, #E0659A 50%, #A8336A 60%, #A8336A 100%); background-size: 250% 100%;
+    background: linear-gradient(110deg, #B3125C 0%, #B3125C 40%, #FF6BAA 50%, #B3125C 60%, #B3125C 100%); background-size: 250% 100%;
     animation: tag-shine 4.5s ease-in-out infinite; box-shadow: 0 4px 12px -6px rgba(168, 51, 106, .7); }
 
   .wrap { @apply mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8; }
@@ -70,6 +70,29 @@
 .marquee-track { display: flex; width: max-content; }
 .marquee:hover .marquee-track { animation-play-state: paused; }
 
+/* Victoria's Secret block: the brand's candy stripes slide slowly, a band of light
+   glides over the monogram, and specks of mist rise. */
+.vs-stripes {
+  background: repeating-linear-gradient(90deg, #F2A6C4 0 46px, #F8CCDD 46px 92px);
+  background-size: 184px 100%;
+  animation: vs-stripes 14s linear infinite;
+}
+@keyframes vs-stripes { to { background-position: 184px 0; } }
+.vs-gloss {
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  background: linear-gradient(105deg, rgba(255,255,255,0) 38%, rgba(255,205,226,.95) 50%, rgba(255,255,255,0) 62%);
+  background-size: 320% 100%;
+  animation: vs-gloss 4.8s ease-in-out infinite;
+}
+@keyframes vs-gloss { 0%, 25% { background-position: 110% 0; } 75%, 100% { background-position: -10% 0; } }
+.vs-mist { opacity: 0; animation: vs-mist 7s ease-out infinite; }
+@keyframes vs-mist {
+  0% { transform: translateY(0) scale(.6); opacity: 0; }
+  15% { opacity: .9; }
+  100% { transform: translateY(-220px) translateX(14px) scale(1.2); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   /* The slow, gentle loops still run (the owner wants the shop to feel alive on every
@@ -77,6 +100,8 @@
      rows, floating products. They never flash or jump. */
   .marquee-track { animation-duration: var(--marquee-speed, 30s) !important; animation-iteration-count: infinite !important; }
   .animate-floaty { animation-duration: 5s !important; animation-iteration-count: infinite !important; }
+  .vs-stripes { animation-duration: 14s !important; animation-iteration-count: infinite !important; }
+  .vs-gloss { animation-duration: 4.8s !important; animation-iteration-count: infinite !important; }
 }
 
 /* The hero repaints itself in the chosen lipstick shade. Registering the

@@ -44,11 +44,11 @@ export function SavingBar({ bundle, currency }: { bundle: Bundle; currency: stri
   const pay = Math.min(100, Math.round((bundle.price / bundle.value) * 100));
   return (
     <div>
-      <div className="flex h-2 overflow-hidden rounded-full bg-[#A8336A]/15">
-        <span className="h-full rounded-full bg-gradient-to-r from-pink to-[#A8336A]" style={{ width: `${pay}%` }} />
+      <div className="flex h-2 overflow-hidden rounded-full bg-[#B3125C]/15">
+        <span className="h-full rounded-full bg-gradient-to-r from-pink to-[#B3125C]" style={{ width: `${pay}%` }} />
       </div>
       <p className="mt-1.5 flex justify-between text-[11.5px] font-semibold text-ink-mute">
-        <span>You pay {pay}%</span><span className="text-[#A8336A]">Save {money(bundle.saving, currency)}</span>
+        <span>You pay {pay}%</span><span className="text-[#B3125C]">Save {money(bundle.saving, currency)}</span>
       </p>
     </div>
   );
@@ -76,7 +76,7 @@ export function BundleCard({ bundle, className }: { bundle: Bundle; className?: 
       <Link href={href} className="relative block aspect-[5/4] overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#FFFFFF_0%,#FDE4EE_55%,#F8CCDF_100%)] [--fan-r:6deg] [--fan-x:22%] group-hover:[--fan-r:10deg] group-hover:[--fan-x:30%]">
         <BundleFan items={bundle.items} image={bundle.image} className={cx(soldOut && "opacity-50")} />
         {bundle.saving > 0 && (
-          <span className="absolute left-3 top-3 z-20 rounded-full bg-[#A8336A] px-3 py-1 text-[12px] font-bold text-white shadow-[0_6px_14px_-6px_rgba(168,51,106,.8)]">
+          <span className="absolute left-3 top-3 z-20 rounded-full bg-[#B3125C] px-3 py-1 text-[12px] font-bold text-white shadow-[0_6px_14px_-6px_rgba(168,51,106,.8)]">
             Save {money(bundle.saving, cur)}{pct >= 5 && <span className="ml-1 font-semibold opacity-80">· {pct}%</span>}
           </span>
         )}

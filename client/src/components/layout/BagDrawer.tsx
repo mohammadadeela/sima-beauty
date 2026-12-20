@@ -64,7 +64,7 @@ export function BagLines({ quote, currency }: { quote: Quote; currency: string }
                 : b.items.slice(0, 4).map((it, i) => <ProductVisual key={i} image={it.image} art={it.art} className={cx("h-full w-full rounded-[0.7rem]", b.items.length === 1 && "col-span-2 row-span-2")} />)}
             </Link>
             <div className="flex min-w-0 flex-1 flex-col">
-              <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#A8336A]">Bundle · {b.items.length} pieces</p>
+              <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#B3125C]">Bundle · {b.items.length} pieces</p>
               <Link href={`/bundle/${b.slug}`} className="truncate text-[14.5px] font-medium">{b.name}</Link>
               <p className="mt-0.5 line-clamp-1 text-[12.5px] text-ink-mute">{b.items.map((i) => i.name).join(" + ")}</p>
               <div className="mt-auto flex items-center justify-between pt-1.5">

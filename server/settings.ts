@@ -42,12 +42,14 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   shadeMatchOn: true,
   brandsOn: true,
+  vsOn: true,
+  fragranceOn: true,
   lashOn: true,
   lashTitle: "Lashes, lifted.",
   lashText: "One stroke for length, two for drama.",
   lashCta: "Shop mascara",
   lashLink: "/shop?category=eyes",
-  perks: ["Original brands only", "Cash on delivery", "Delivery across the West Bank, Jerusalem and the Interior", "Exchange within one day"],
+  perks: ["Original brands only", "Cash on delivery", "Delivery across the West Bank, Jerusalem and the Interior", "Fast delivery to your door"],
 
   dealOn: true,
   dealTitle: "Deal of the day",
@@ -91,12 +93,11 @@ export const DEFAULT_SETTINGS: Settings = {
     "You pay in cash when the order arrives.",
   ],
   exchangePolicy: [
-    "Products cannot be returned unless they have a manufacturing defect.",
-    "Exchanges are accepted within one day of receiving the parcel.",
-    "For hygiene reasons, a product can only be exchanged if it is unopened, unused and in its original sealed packaging.",
-    "If your product arrives damaged or defective, send us a photo on Instagram or through the Contact page the same day and we will replace it.",
+    "All sales are final: we do not accept returns or exchanges.",
+    "For hygiene reasons, makeup and beauty products cannot be returned or exchanged once they are delivered.",
+    "Not sure about a shade? Message us on Instagram before you order and we will help you pick.",
   ],
-  policyNote: "For any question about your order or to request an exchange, message us on Instagram or through the Contact page.",
+  policyNote: "For any question about your order, message us on Instagram or through the Contact page.",
   privacyPolicy: [
     "We collect the information you give us when you place an order or create an account: your name, phone number, email and delivery address.",
     "We use it to process and deliver your orders, send order updates, and answer your questions.",
@@ -110,7 +111,7 @@ export const DEFAULT_SETTINGS: Settings = {
     "You must be at least 18 years old to place an order.",
     "All prices are in Israeli New Shekel (₪) and include applicable taxes unless stated otherwise.",
     "We may refuse or cancel an order if there is a pricing error or the product is out of stock.",
-    "Products cannot be returned unless they have a manufacturing defect. Exchanges are accepted within one day of receiving the parcel, for unopened products only.",
+    "All sales are final. Products cannot be returned or exchanged.",
     "Product colours may look slightly different on your screen because of display settings.",
     "All content on this site belongs to Sima Beauty or the brands shown and may not be copied without written permission.",
     "Sima Beauty is not liable for indirect or incidental damages arising from use of the site or its products. Always check the ingredient list if you have allergies.",
@@ -119,8 +120,7 @@ export const DEFAULT_SETTINGS: Settings = {
     { q: "Are your products original?", a: "Yes. Everything we sell is 100% original and sourced from authorised distributors." },
     { q: "How can I pay?", a: "You pay in cash when your order arrives." },
     { q: "How long does delivery take?", a: "Usually 1–3 business days in the West Bank, 2–4 in Jerusalem and 3–5 in the Interior." },
-    { q: "Can I return a product?", a: "Products can only be returned if they have a manufacturing defect." },
-    { q: "Can I exchange a product?", a: "Yes, within one day of receiving the parcel, as long as the product is unopened and sealed." },
+    { q: "Can I return or exchange a product?", a: "No. All sales are final, so please choose carefully. If you are not sure about a shade, message us on Instagram and we will help you pick." },
     { q: "How can I track my order?", a: "Open the Track order page and enter your order number and phone number." },
     { q: "How do I choose the right shade?", a: "Use the shade match on the home page, or message us on Instagram and we will help you pick." },
   ],
@@ -142,7 +142,7 @@ const settingsSchema = z.object({
   heroTitle: text(80), heroText: text(220), heroCta: text(40), heroLink: link,
   heroShades: z.array(z.object({ name: text(40), hex })).min(1).max(8),
   banners: z.array(z.object({ title: text(60), text: text(160), cta: text(40), link, image, tone: z.enum(["pink", "ink", "blush", "gold"]) })).max(4),
-  shadeMatchOn: z.boolean(), brandsOn: z.boolean(), lashOn: z.boolean(), lashTitle: text(60), lashText: text(160), lashCta: text(40), lashLink: link,
+  shadeMatchOn: z.boolean(), brandsOn: z.boolean(), vsOn: z.boolean().optional(), fragranceOn: z.boolean().optional(), lashOn: z.boolean(), lashTitle: text(60), lashText: text(160), lashCta: text(40), lashLink: link,
   perks: z.array(text(120)).max(10),
   dealOn: z.boolean(), dealTitle: text(60), dealEndsAt: z.string().max(40).refine((v) => v === "" || !isNaN(Date.parse(v)), "Invalid date"),
   welcomeOn: z.boolean(), welcomeTitle: text(80), welcomeText: text(200), welcomeCode: text(24),
@@ -237,5 +237,50 @@ async function contactV2(done: string): Promise<void> {
     `INSERT INTO settings (key, value) VALUES ($1, '"v2"'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
     [CONTACT_MARK],
   );
+  cache = null;
+}
+
+/**
+ * The shop takes no returns and no exchanges (the owner's rule). Once, on
+ * start-up, this takes every mention of returns or exchanges out of the saved
+ * texts: the return policy becomes the new default, and lines elsewhere that
+ * promise an exchange are replaced or dropped. Texts written later stay as typed.
+ */
+const NO_RETURNS_MARK = "_noReturns";
+const RETURNS = /exchang|return|refund|replace it|تبديل|استبدال|ترجيع|إرجاع|ارجاع|استرجاع/i;
+export async function applyNoReturns(): Promise<void> {
+  const mark = await pool.query("SELECT value FROM settings WHERE key = $1", [NO_RETURNS_MARK]);
+  if (mark.rows[0]?.value === "v1") return;
+  const { rows } = await pool.query<{ key: string; value: any }>(
+    "SELECT key, value FROM settings WHERE key IN ('exchangePolicy', 'policyNote', 'terms', 'faqs', 'perks', 'announcements', 'shippingPolicy')",
+  );
+  const saved = new Map(rows.map((r) => [r.key, r.value]));
+  const put = (key: string, value: unknown) =>
+    pool.query(`INSERT INTO settings (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [key, JSON.stringify(value)]);
+  const list = (key: string): string[] => (Array.isArray(saved.get(key)) ? saved.get(key) : []);
+
+  await put("exchangePolicy", DEFAULT_SETTINGS.exchangePolicy);
+  const note = saved.get("policyNote");
+  if (typeof note === "string" && RETURNS.test(note)) await put("policyNote", DEFAULT_SETTINGS.policyNote);
+
+  if (saved.has("terms")) {
+    const finalSale = DEFAULT_SETTINGS.terms.find((t) => t.startsWith("All sales are final"))!;
+    const terms = list("terms").map((t) => (RETURNS.test(t) ? finalSale : t));
+    await put("terms", terms.filter((t, i) => t !== finalSale || terms.indexOf(t) === i));
+  }
+  if (saved.has("faqs")) {
+    const faqs: { q: string; a: string }[] = list("faqs") as any;
+    const at = faqs.findIndex((f) => RETURNS.test(`${f?.q} ${f?.a}`));
+    if (at >= 0) {
+      const kept = faqs.filter((f) => !RETURNS.test(`${f?.q} ${f?.a}`));
+      kept.splice(Math.min(at, kept.length), 0, DEFAULT_SETTINGS.faqs.find((f) => /return or exchange/i.test(f.q))!);
+      await put("faqs", kept);
+    }
+  }
+  if (saved.has("perks")) await put("perks", list("perks").map((p) => (RETURNS.test(p) ? "Fast delivery to your door" : p)));
+  if (saved.has("announcements")) await put("announcements", list("announcements").filter((a) => !RETURNS.test(a)));
+  if (saved.has("shippingPolicy")) await put("shippingPolicy", list("shippingPolicy").filter((a) => !RETURNS.test(a)));
+
+  await put(NO_RETURNS_MARK, "v1");
   cache = null;
 }

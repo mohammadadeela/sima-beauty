@@ -3,6 +3,7 @@ import { Link, useParams } from "wouter";
 import { motion } from "framer-motion";
 import { BadgeCheck, Banknote, ChevronRight, RefreshCw, ShoppingBag } from "lucide-react";
 import type { Bundle } from "@shared/types";
+import { TrustRow } from "@/components/product/TrustRow";
 import { BundleCard, BundleFan, SavingBar, useAddBundle } from "@/components/product/BundleCard";
 import { ProductVisual } from "@/components/product/ProductCard";
 import { Empty, Spinner } from "@/components/ui/basics";
@@ -22,7 +23,7 @@ export function Bundles() {
     <div className="pb-16">
       <div className="relative overflow-hidden bg-[linear-gradient(165deg,#FAD3E4_0%,#FCE4EE_60%,#FFF6FA_100%)]">
         <div className="wrap py-9 sm:py-14">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.3em] text-[#A8336A]">Bundle and save</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.3em] text-[#B3125C]">Bundle and save</p>
           <h1 className="mt-2 text-[2.6rem] font-semibold leading-none sm:text-[4rem]">Saving bundles</h1>
           <p className="mt-3 max-w-xl text-[15px] text-ink-soft">Sets we put together from the pieces you love, at one price that costs less than buying them one by one.</p>
           {tags.length > 1 && (
@@ -68,11 +69,6 @@ export function BundlePage() {
   const soldOut = b.available <= 0;
   const pct = b.value ? Math.round((b.saving / b.value) * 100) : 0;
   const buy = (e: React.MouseEvent) => { if (soldOut) return; add(b, e); setAdded(true); setTimeout(() => setAdded(false), 1400); };
-  const perks = [
-    { icon: BadgeCheck, text: "100% original" },
-    { icon: Banknote, text: "Cash on delivery" },
-    { icon: RefreshCw, text: "Exchange within one day" },
-  ];
 
   return (
     <div className="pb-28 lg:pb-16">
@@ -84,7 +80,7 @@ export function BundlePage() {
           <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }}
             className="relative aspect-square overflow-hidden rounded-blob bg-[radial-gradient(circle_at_50%_40%,#FFFFFF_0%,#FDE4EE_55%,#F6C3D9_100%)] [--fan-r:9deg] [--fan-x:30%]">
             <BundleFan items={b.items} image={b.image} big />
-            {b.saving > 0 && <span className="absolute left-4 top-4 z-20 rounded-full bg-[#A8336A] px-3.5 py-1.5 text-[13px] font-bold text-white">Save {money(b.saving, cur)} · {pct}%</span>}
+            {b.saving > 0 && <span className="absolute left-4 top-4 z-20 rounded-full bg-[#B3125C] px-3.5 py-1.5 text-[13px] font-bold text-white">Save {money(b.saving, cur)} · {pct}%</span>}
           </motion.div>
         </div>
 
@@ -125,9 +121,7 @@ export function BundlePage() {
             {soldOut ? "Sold out" : added ? "Added to bag" : <><ShoppingBag size={19} />Add the bundle<span className="price ml-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[14px]">{money(b.price, cur)}</span></>}
           </button>
           {!soldOut && b.available <= 3 && <p className="mt-3 text-[13px] font-semibold text-pink-deep">Only {b.available} left</p>}
-          <ul className="mt-5 grid grid-cols-3 gap-2">
-            {perks.map((p) => <li key={p.text} className="flex flex-col items-center gap-1.5 rounded-2xl bg-white px-2 py-3 text-center text-[12.5px] font-medium text-ink-soft"><p.icon size={18} className="text-pink" />{p.text}</li>)}
-          </ul>
+          <TrustRow className="mt-5" />
         </div>
       </div>
 

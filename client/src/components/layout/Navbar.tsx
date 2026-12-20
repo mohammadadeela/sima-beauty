@@ -62,7 +62,7 @@ export function Navbar({ overHero }: { overHero: boolean }) {
 
   const light = overHero && !scrolled && !mega;
   const icon = cx("relative flex h-10 w-10 items-center justify-center rounded-full transition", light ? "text-milk hover:bg-white/15" : "text-ink hover:bg-blush");
-  const link = cx("relative py-2 text-[14.5px] font-medium transition after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:origin-left after:scale-x-0 after:bg-pink after:transition-transform hover:after:scale-x-100", light ? "text-milk" : "text-ink");
+  const link = cx("relative whitespace-nowrap py-2 text-[14.5px] font-medium transition after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:origin-left after:scale-x-0 after:bg-pink after:transition-transform hover:after:scale-x-100", light ? "text-milk" : "text-ink");
 
   return (
     <header
@@ -72,14 +72,14 @@ export function Navbar({ overHero }: { overHero: boolean }) {
       <div className="wrap grid h-16 grid-cols-[1fr_auto_1fr] items-center lg:h-[72px]">
         <div className="flex items-center gap-7">
           <button className={cx(icon, "lg:hidden")} onClick={() => setMenu(true)} aria-label="Open menu"><Menu size={22} /></button>
-          <nav className="hidden items-center gap-7 lg:flex">
+          <nav className="hidden items-center gap-5 lg:flex 2xl:gap-7">
             <Link href="/shop" className={link} onMouseEnter={() => setMega(true)}>Shop</Link>
             <Link href="/brands" className={link} onMouseEnter={() => setMega(false)}>Brands</Link>
             <Link href="/offers" className={link} onMouseEnter={() => setMega(false)}>Offers</Link>
             {!!data?.setCount && <Link href="/shop?set=1" className={link} onMouseEnter={() => setMega(false)}>Value sets</Link>}
-            {!!data?.bundleCount && <Link href="/bundles" className={link} onMouseEnter={() => setMega(false)}>Bundles</Link>}
+            {!!data?.bundleCount && <Link href="/bundles" className={cx(link, "hidden xl:block")} onMouseEnter={() => setMega(false)}>Bundles</Link>}
             {!!data?.limitedCount && <Link href="/shop?limited=1" className={link} onMouseEnter={() => setMega(false)}>Limited edition</Link>}
-            <Link href="/track" className={link} onMouseEnter={() => setMega(false)}>Track order</Link>
+            <Link href="/track" className={cx(link, "hidden 2xl:block")} onMouseEnter={() => setMega(false)}>Track order</Link>
           </nav>
         </div>
         <Link href="/" aria-label="Sima Beauty home"><Logo tone={light ? "light" : "ink"} className="text-[2.1rem] lg:text-[2.5rem]" /></Link>
