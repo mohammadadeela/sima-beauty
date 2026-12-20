@@ -43,6 +43,8 @@
   .chip-on { @apply border-ink bg-ink text-milk hover:border-ink hover:text-milk; }
 
   .tag { @apply inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-semibold; }
+  /* Limited edition: champagne foil, like a numbered collector's box */
+  .tag-limited { @apply inline-flex h-6 items-center rounded-full px-2.5 font-bold uppercase tracking-[0.08em] text-ink; font-size: 10px; background: linear-gradient(110deg, #E9CB92 0%, #F8E7C4 45%, #D9B272 100%); box-shadow: inset 0 0 0 1px rgba(156, 122, 68, .35); }
 
   .wrap { @apply mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8; }
 
@@ -135,3 +137,16 @@ body { text-align: left; }
 [dir="rtl"] :is(.btn, .btn-pink, .btn-ink, .btn-light, .btn-line):hover > svg:is(.lucide-arrow-right, .lucide-arrow-up-right, .lucide-chevron-right, .lucide-move-right):last-child { transform: scaleX(-1) translateX(4px); }
 /* Arabic letters join up, so the panel drops any letter spacing while it is in Arabic. */
 [lang="ar"], [lang="ar"] * { letter-spacing: 0 !important; }
+
+/* A silent product video never shows the phone's own play button or controls
+   over it (iPhone low-power mode, Android data saver): the poster stays until it plays. */
+video:not([controls])::-webkit-media-controls,
+video:not([controls])::-webkit-media-controls-panel,
+video:not([controls])::-webkit-media-controls-play-button,
+video:not([controls])::-webkit-media-controls-start-playback-button,
+video:not([controls])::-webkit-media-controls-overlay-play-button,
+video:not([controls])::-webkit-media-controls-enclosure {
+  display: none !important;
+  -webkit-appearance: none;
+  opacity: 0 !important;
+}

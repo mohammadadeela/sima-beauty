@@ -1,5 +1,4 @@
 import { CanvasTexture, Color, CylinderGeometry, Mesh, MeshPhysicalMaterial, NoColorSpace } from "three";
-import { WORDMARK_DOT, WORDMARK_RING, WORDMARK_SIZE, WORDMARK_STROKE, WORDMARK_STROKES, LIPS_PATHS } from "@/components/brand/wordmark";
 
 /**
  * Brand printing for the hero products: the Sima wordmark and BEAUTY, laid on
@@ -31,27 +30,33 @@ export interface PrintOptions {
   ink: "foil" | string;
 }
 
-const TAG = WORDMARK_SIZE.height * 0.22, GAP = WORDMARK_SIZE.height * 0.24;
-const TOTAL = WORDMARK_SIZE.height + GAP + TAG;
+// The site logo (mascara "i", lips "m", BEAUTY under it), printed as one-colour foil.
+const LOGO_W = 720, LOGO_H = 361, NAME_H = 287; // the name block is the top 287 px
+let logo: HTMLImageElement | null = null;
+const logoReady: Promise<void> = new Promise((resolve) => {
+  if (typeof Image === "undefined") return resolve();
+  const img = new Image();
+  img.onload = () => { logo = img; resolve(); };
+  img.onerror = () => resolve();
+  img.src = "/brand/logo.webp";
+});
+let silhouette: HTMLCanvasElement | null = null;
 
-/** Draw the wordmark and BEAUTY centred at (0, 0), `width` pixels wide, in white. */
+/** Draw the logo centred at (0, 0), `width` pixels wide, in white (it is used as an alpha map). */
 function drawLockup(ctx: CanvasRenderingContext2D, width: number) {
-  const s = width / WORDMARK_SIZE.width, tag = TAG, gap = GAP, total = TOTAL;
-  ctx.save();
-  ctx.scale(s, s);
-  ctx.translate(-WORDMARK_SIZE.width / 2, -total / 2);
-  ctx.strokeStyle = ctx.fillStyle = "#fff";
-  ctx.lineWidth = WORDMARK_STROKE;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  for (const d of WORDMARK_STROKES) ctx.stroke(new Path2D(d));
-  ctx.beginPath(); ctx.arc(WORDMARK_RING.cx, WORDMARK_RING.cy, WORDMARK_RING.r, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(WORDMARK_DOT.cx, WORDMARK_DOT.cy, WORDMARK_DOT.r, 0, Math.PI * 2); ctx.fill();
-  for (const d of LIPS_PATHS) ctx.fill(new Path2D(d));
-
-  // BEAUTY, widely spaced under the name, like the site logo
-  spaced(ctx, "BEAUTY", WORDMARK_SIZE.width / 2, WORDMARK_SIZE.height + gap + tag * 0.86, tag, 0.55);
-  ctx.restore();
+  if (!logo) return;
+  if (!silhouette) {
+    silhouette = document.createElement("canvas");
+    silhouette.width = LOGO_W;
+    silhouette.height = LOGO_H;
+    const s = silhouette.getContext("2d")!;
+    s.drawImage(logo, 0, 0, LOGO_W, LOGO_H);
+    s.globalCompositeOperation = "source-in";
+    s.fillStyle = "#fff";
+    s.fillRect(0, 0, LOGO_W, LOGO_H);
+  }
+  const height = (width * LOGO_H) / LOGO_W;
+  ctx.drawImage(silhouette, -width / 2, -height / 2, width, height);
 }
 
 /** Capitals with wide letter spacing, centred on x, baseline at y. */
@@ -88,13 +93,14 @@ export function printLabel(o: PrintOptions): Mesh {
     if (o.caption) {
       ctx.fillStyle = "#fff";
       // on the same centre line as the name (BEAUTY hangs below it); cap height is about 0.72 of the font size
-      const mid = ((WORDMARK_SIZE.height - TOTAL) / 2) * (o.size / WORDMARK_SIZE.width) * PX;
+      const mid = ((NAME_H - LOGO_H) / 2) * (o.size / LOGO_W) * PX;
       spaced(ctx, o.caption.text, o.caption.at * PX, mid + (o.caption.height * PX) / 2, (o.caption.height * PX) / 0.72, 0.42);
     }
     tex.needsUpdate = true;
   };
   paint();
-  // BEAUTY uses the site font: repaint once it has loaded
+  // repaint once the logo picture and the site font have loaded
+  logoReady.then(paint).catch(() => {});
   document.fonts?.ready.then(paint).catch(() => {});
 
   const foil = o.ink === "foil";

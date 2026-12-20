@@ -1,7 +1,7 @@
 import { cx } from "@/lib/format";
-import { LIPS_PATHS, LIPS_SHINE, WORDMARK_DOT, WORDMARK_RING, WORDMARK_SIZE, WORDMARK_STROKE, WORDMARK_STROKES } from "./wordmark";
+import { LIPS_PATHS, LIPS_SHINE } from "./wordmark";
 
-/** The two lip shapes on their own. Also used as the small brand mark. */
+/** The two lip shapes on their own (the favicon mark). */
 export function Lips({ fill = "#E8257D" }: { fill?: string }) {
   return (
     <g stroke="none" fill={fill}>
@@ -12,21 +12,20 @@ export function Lips({ fill = "#E8257D" }: { fill?: string }) {
 }
 
 /**
- * The Sima wordmark, drawn by hand as one SVG so it looks the same everywhere.
- * The "m" is a pair of lips: the name carries a kiss in the middle.
- * Its size follows the font size of whatever it sits in.
+ * The Sima Beauty logo: the mascara is the "i", the lips are the "m".
+ * "ink" is the original colours for light backgrounds; "light" has white letters
+ * and a white brush for dark or pink backgrounds. Its size follows the font size
+ * of whatever it sits in, like the old wordmark did.
  */
 export function Logo({ className, tone = "ink", tagline = true }: { className?: string; tone?: "ink" | "light"; tagline?: boolean }) {
-  const pink = tone === "light" ? "#FF8FBE" : "#E8257D";
+  const file = `/brand/logo${tagline ? "" : "-mark"}${tone === "light" ? "-light" : ""}.webp`;
   return (
-    <span className={cx("inline-flex select-none flex-col items-center leading-none", tone === "light" ? "text-milk" : "text-ink", className)}>
-      <svg viewBox={`0 0 ${WORDMARK_SIZE.width} ${WORDMARK_SIZE.height}`} className="h-[1em] w-auto overflow-visible" fill="none" stroke="currentColor" strokeWidth={WORDMARK_STROKE} strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="Sima Beauty">
-        {WORDMARK_STROKES.map((d) => <path key={d} d={d} />)}
-        <circle cx={WORDMARK_DOT.cx} cy={WORDMARK_DOT.cy} r={WORDMARK_DOT.r} fill={pink} stroke="none" />
-        <Lips fill={pink} />
-        <circle cx={WORDMARK_RING.cx} cy={WORDMARK_RING.cy} r={WORDMARK_RING.r} />
-      </svg>
-      {tagline && <span className="mt-[0.22em] pl-[0.55em] font-sans text-[0.2em] font-semibold tracking-[0.55em] opacity-70">BEAUTY</span>}
+    <span className={cx("inline-flex select-none items-center leading-none", className)}>
+      <img
+        src={file} alt="Sima Beauty" draggable={false}
+        width={720} height={tagline ? 361 : 287}
+        className={cx("w-auto max-w-none", tagline ? "h-[1.45em]" : "h-[1.15em]")}
+      />
     </span>
   );
 }

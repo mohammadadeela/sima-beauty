@@ -14,14 +14,15 @@ const writeLimit = rateLimit({ windowMs: 10 * 60 * 1000, limit: 30, standardHead
 
 // Everything the layout needs, in one request.
 store.get("/bootstrap", async (_req, res) => {
-  const [settings, categories, brands] = await Promise.all([
+  const [settings, categories, brands, counts] = await Promise.all([
     getSettings(),
     q(`SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.is_active) AS product_count
        FROM categories c WHERE c.is_active ORDER BY c.sort_order, c.id`),
     q(`SELECT b.*, (SELECT COUNT(*) FROM products p WHERE p.brand_id = b.id AND p.is_active) AS product_count
        FROM brands b WHERE b.is_active ORDER BY b.sort_order, b.name`),
+    one<{ limited: number }>("SELECT COUNT(*)::int AS limited FROM products WHERE is_active AND is_limited"),
   ]);
-  res.json({ settings, categories, brands });
+  res.json({ settings, categories, brands, limitedCount: counts?.limited ?? 0 });
 });
 
 store.get("/products", async (req, res) => {
@@ -30,7 +31,7 @@ store.get("/products", async (req, res) => {
   const ids = s("ids")?.split(",").map(Number).filter(Number.isInteger).slice(0, 60);
   const products = await listProducts({
     category: s("category"), brand: s("brand"), search: s("q"), family: s("family"),
-    sale: s("sale") === "1", isNew: s("new") === "1", featured: s("featured") === "1", deal: s("deal") === "1",
+    sale: s("sale") === "1", isNew: s("new") === "1", featured: s("featured") === "1", deal: s("deal") === "1", limited: s("limited") === "1",
     min: n("min"), max: n("max"), ids, sort: s("sort"), limit: n("limit"),
   });
   res.json(products);

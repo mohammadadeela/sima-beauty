@@ -35,11 +35,37 @@ export interface Product {
   categoryName?: string | null; categorySlug?: string | null;
   description: string; howToUse: string; ingredients: string;
   price: number; salePrice: number | null;
-  images: string[]; art: ArtKind; finish: string;
-  isActive: boolean; isFeatured: boolean; isNew: boolean; isDeal: boolean;
+  images: string[]; videos: string[]; art: ArtKind; finish: string;
+  isActive: boolean; isFeatured: boolean; isNew: boolean; isDeal: boolean; isLimited: boolean;
   soldCount: number; createdAt: string;
   shades: Shade[];
   rating: number; reviewCount: number;
+}
+
+/** What the AI (and then the admin) fills in for one bulk-upload product. */
+export interface BulkData {
+  name: string; brand: string; category: string;
+  description: string; howToUse: string; ingredients: string; finish: string;
+  price: number | null; salePrice: number | null; stock: number;
+  shades: { name: string; hex: string; family: string; stock: number }[];
+  isNew: boolean; isLimited: boolean; isFeatured: boolean;
+}
+
+export type BulkStatus = "new" | "queued" | "working" | "filled" | "error";
+
+export interface BulkItem {
+  id: number; images: string[]; status: BulkStatus;
+  data: Partial<BulkData>; error: string; createdAt: string;
+}
+
+export interface BulkState {
+  items: BulkItem[];
+  /** an AI key is set on the server */
+  aiReady: boolean;
+  /** why the AI stopped the last run (no credit, wrong key...), shown until the next run */
+  aiStopped: string;
+  /** average seconds per product, for the time estimate */
+  secondsEach: number;
 }
 
 export interface Review {

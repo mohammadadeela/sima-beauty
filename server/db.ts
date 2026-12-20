@@ -208,6 +208,21 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value JSONB NOT NULL
 );
+
+-- Added after launch: limited edition products and product videos.
+ALTER TABLE products ADD COLUMN IF NOT EXISTS is_limited BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS videos JSONB NOT NULL DEFAULT '[]';
+
+-- Bulk upload: photos waiting to become products. Kept on the server, so leaving
+-- the page (or the phone browser) never loses an upload or a paid AI answer.
+CREATE TABLE IF NOT EXISTS bulk_items (
+  id SERIAL PRIMARY KEY,
+  images JSONB NOT NULL DEFAULT '[]',
+  status TEXT NOT NULL DEFAULT 'new',
+  data JSONB NOT NULL DEFAULT '{}',
+  error TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 `;
 
 export async function migrate() {

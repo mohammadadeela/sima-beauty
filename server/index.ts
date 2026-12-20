@@ -15,6 +15,7 @@ import { seedDemo } from "./seed";
 import { renderPage } from "./seo";
 import { applyContactDefaults } from "./settings";
 import { applyDefaultBrands } from "./default-brands";
+import { resetBulkQueue } from "./bulk";
 
 const isProd = process.env.NODE_ENV === "production";
 const PORT = Number(process.env.PORT || 5001);
@@ -26,6 +27,7 @@ async function main() {
   await ensureAdmin();
   await applyContactDefaults();
   await applyDefaultBrands();
+  await resetBulkQueue();
   if (process.env.SEED_DEMO === "true") await seedDemo();
 
   const app = express();
@@ -41,6 +43,7 @@ async function main() {
               fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
               imgSrc: ["'self'", "data:", "blob:", "https:"],
               connectSrc: ["'self'"],
+              mediaSrc: ["'self'", "blob:"],
               upgradeInsecureRequests: null,
             },
           }
@@ -132,7 +135,7 @@ async function main() {
       const issue = err.issues[0];
       return res.status(400).json({ message: issue?.message ? `${issue.path.join(".") || "Form"}: ${issue.message}` : "Please check the form." });
     }
-    if (err?.code === "LIMIT_FILE_SIZE") return res.status(400).json({ message: "That image is too large (12 MB max)." });
+    if (err?.code === "LIMIT_FILE_SIZE") return res.status(400).json({ message: err?.field === "file" ? "That video is too large (120 MB max)." : "That image is too large (12 MB max)." });
     if (err?.type === "entity.parse.failed" || err?.type === "entity.too.large") return res.status(400).json({ message: "The request could not be read." });
     // Database complaints become clear messages instead of a crash.
     if (err?.code === "22P02" || err?.code === "22003") return res.status(404).json({ message: "Not found." });

@@ -3,7 +3,7 @@ import type { Brand, Category, Product, Quote, Review, Settings, User } from "@s
 import { api, queryClient } from "./api";
 import { useBag } from "./store";
 
-interface Bootstrap { settings: Settings; categories: Category[]; brands: Brand[] }
+interface Bootstrap { settings: Settings; categories: Category[]; brands: Brand[]; limitedCount: number }
 
 /** Store settings, categories and brands. Loaded once and shared by every page. */
 export function useBootstrap() {

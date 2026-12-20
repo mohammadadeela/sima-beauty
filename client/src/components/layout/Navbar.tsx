@@ -67,6 +67,7 @@ export function Navbar({ overHero }: { overHero: boolean }) {
             <Link href="/shop" className={link} onMouseEnter={() => setMega(true)}>Shop</Link>
             <Link href="/brands" className={link} onMouseEnter={() => setMega(false)}>Brands</Link>
             <Link href="/offers" className={link} onMouseEnter={() => setMega(false)}>Offers</Link>
+            {!!data?.limitedCount && <Link href="/shop?limited=1" className={link} onMouseEnter={() => setMega(false)}>Limited edition</Link>}
             <Link href="/track" className={link} onMouseEnter={() => setMega(false)}>Track order</Link>
           </nav>
         </div>
@@ -106,7 +107,7 @@ export function Navbar({ overHero }: { overHero: boolean }) {
               <div>
                 <p className="text-[13px] font-semibold text-ink-mute">Brands</p>
                 <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5">
-                  {data.brands.slice(0, 10).map((b) => (
+                  {data.brands.filter((b) => Number(b.productCount) > 0).slice(0, 10).map((b) => (
                     <Link key={b.id} href={`/shop?brand=${b.slug}`} className="text-[14.5px] hover:text-pink">{b.name}</Link>
                   ))}
                 </div>
@@ -140,7 +141,7 @@ export function MobileMenu() {
         </div>
         <nav className="mt-5 divide-y divide-ink/10 text-[16px] font-medium">
           {[
-            ["/shop", "Shop everything"], ["/offers", "Offers"], ["/brands", "Brands"], ["/wishlist", "Wishlist"],
+            ["/shop", "Shop everything"], ...(data?.limitedCount ? [["/shop?limited=1", "Limited edition"]] : []), ["/offers", "Offers"], ["/brands", "Brands"], ["/wishlist", "Wishlist"],
             ["/track", "Track my order"], [me?.role === "admin" ? "/admin" : "/account", me ? "My account" : "Sign in"], ["/help", "Help"],
           ].map(([href, label]) => (
             <Link key={href} href={href} className="block py-3.5">{label}</Link>
@@ -187,7 +188,7 @@ export function SearchOverlay() {
               {term.length < 2 ? (
                 <div className="mt-4 flex flex-wrap gap-2">
                   {data?.categories.map((c) => <Link key={c.id} href={`/shop?category=${c.slug}`} className="chip">{c.name}</Link>)}
-                  {data?.brands.slice(0, 6).map((b) => <Link key={b.id} href={`/shop?brand=${b.slug}`} className="chip">{b.name}</Link>)}
+                  {data?.brands.filter((b) => Number(b.productCount) > 0).slice(0, 6).map((b) => <Link key={b.id} href={`/shop?brand=${b.slug}`} className="chip">{b.name}</Link>)}
                 </div>
               ) : results.data?.length ? (
                 <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

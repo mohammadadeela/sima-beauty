@@ -213,3 +213,23 @@ export function useSettingsForm() {
   );
   return { s: draft, set, bar };
 }
+
+/** Sends one video with a progress callback (0–1). The file keeps its sound. */
+export function uploadVideo(file: File, onProgress: (share: number) => void): Promise<{ url: string; status: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/admin/upload-video");
+    xhr.withCredentials = true;
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    xhr.onload = () => {
+      let data: any = null;
+      try { data = JSON.parse(xhr.responseText); } catch { /* an HTML error page */ }
+      if (xhr.status >= 200 && xhr.status < 300 && data?.url) resolve(data);
+      else reject(new Error(data?.message || (xhr.status === 413 ? "That video is too large (120 MB max)." : "Something went wrong. Please try again.")));
+    };
+    xhr.onerror = () => reject(new Error("No connection. Check your internet and try again."));
+    const form = new FormData();
+    form.append("file", file);
+    xhr.send(form);
+  });
+}

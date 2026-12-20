@@ -16,7 +16,7 @@ export const PRODUCT_SELECT = `
 
 export interface ProductFilter {
   category?: string; brand?: string; search?: string; family?: string;
-  sale?: boolean; isNew?: boolean; featured?: boolean; deal?: boolean;
+  sale?: boolean; isNew?: boolean; featured?: boolean; deal?: boolean; limited?: boolean;
   min?: number; max?: number; ids?: number[];
   sort?: string; limit?: number; includeInactive?: boolean;
 }
@@ -48,6 +48,7 @@ export async function listProducts(f: ProductFilter = {}): Promise<Product[]> {
   if (f.isNew) where.push("p.is_new");
   if (f.featured) where.push("p.is_featured");
   if (f.deal) where.push("p.is_deal");
+  if (f.limited) where.push("p.is_limited");
   if (f.min != null) add("COALESCE(p.sale_price, p.price) >= ?", f.min);
   if (f.max != null) add("COALESCE(p.sale_price, p.price) <= ?", f.max);
   if (f.ids) add("p.id = ANY(?::int[])", f.ids);

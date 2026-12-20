@@ -41,28 +41,34 @@ export const DEFAULT_BRANDS = [
   "tarte",
   "The Ordinary",
   "Too Faced",
+  "Victoria's Secret",
   "Yves Saint Laurent",
 ];
 
 const BRANDS_MARK = "_defaultBrands";
-const BRANDS_VERSION = "v1";
+const BRANDS_VERSION = "v2"; // v2: Victoria's Secret
 
 export async function applyDefaultBrands(): Promise<void> {
   const done = await pool.query("SELECT value FROM settings WHERE key = $1", [BRANDS_MARK]);
   if (done.rows[0]?.value === BRANDS_VERSION) return;
 
-  const { rows } = await pool.query<{ name: string; slug: string }>("SELECT name, slug FROM brands");
+  const { rows } = await pool.query<{ name: string; slug: string; sort_order: number }>("SELECT name, slug, sort_order FROM brands");
   const names = new Set(rows.map((r) => r.name.trim().toLowerCase()));
   const slugs = new Set(rows.map((r) => r.slug));
+  const orderOf = new Map(rows.map((r) => [r.slug, Number(r.sort_order)]));
   const top = await pool.query<{ max: number }>("SELECT COALESCE(MAX(sort_order), -1)::int AS max FROM brands");
   let order = Number(top.rows[0].max) + 1;
 
-  for (const name of DEFAULT_BRANDS) {
+  for (const [i, name] of DEFAULT_BRANDS.entries()) {
     const slug = slugify(name);
     if (names.has(name.toLowerCase()) || slugs.has(slug)) continue;
+    // A brand added later takes the place of the one before it in A to Z (same
+    // number, then sorted by name), so the list stays in order.
+    const before = DEFAULT_BRANDS.slice(0, i).reverse().map((n) => orderOf.get(slugify(n))).find((n) => n != null);
+    const sortOrder = rows.length && before != null ? before : order++;
     await pool.query(
       "INSERT INTO brands (name, slug, sort_order) VALUES ($1, $2, $3) ON CONFLICT (slug) DO NOTHING",
-      [name, slug, order++],
+      [name, slug, sortOrder],
     );
   }
 

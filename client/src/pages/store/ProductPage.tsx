@@ -11,6 +11,9 @@ import { cx, dateOnly, finalPrice, firstAvailable, hasShades, money, onSale } fr
 import { useMe, useProduct, useProducts, useSettings } from "@/lib/queries";
 import { toast, useBag, usePrefs, useUi } from "@/lib/store";
 import { burstHearts } from "@/components/ui/HeartBurst";
+import { AutoplayVideo } from "@/components/ui/AutoplayVideo";
+
+const posterOf = (url: string) => url.replace(/\.\w+$/, ".jpg");
 
 export default function ProductPage() {
   const { slug = "" } = useParams<{ slug: string }>();
@@ -57,7 +60,14 @@ function Details({ product, reviews, related }: { product: Product; reviews: Rev
   const soldOut = stock <= 0;
   const low = settings?.lowStockOn && !soldOut && stock <= settings.lowStockAt;
   const photos = [...(shade?.image ? [shade.image] : []), ...product.images];
-  const mainPhoto = photos[Math.min(photo, photos.length - 1)];
+  // the videos come right after the first photo, so they are seen without scrolling the thumbnails
+  const media: { src: string; video: boolean }[] = [
+    ...photos.slice(0, 1).map((src) => ({ src, video: false })),
+    ...(product.videos || []).map((src) => ({ src, video: true })),
+    ...photos.slice(1).map((src) => ({ src, video: false })),
+  ];
+  const current = media[Math.min(photo, media.length - 1)];
+  const mainPhoto = current && !current.video ? current.src : current ? undefined : photos[0];
 
   const addToBag = (e: React.MouseEvent) => {
     if (!shade || soldOut) return;
@@ -91,19 +101,30 @@ function Details({ product, reviews, related }: { product: Product; reviews: Rev
       <div className="wrap grid gap-7 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
         {/* Gallery */}
         <div className="lg:sticky lg:top-24 lg:self-start">
-          <motion.div key={mainPhoto || shade?.hex} initial={{ opacity: 0.4, scale: 0.985 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.35 }} className="relative">
-            <ProductVisual image={mainPhoto} art={product.art} color={shade?.hex || undefined} className="aspect-square w-full rounded-blob sm:aspect-[5/4] lg:aspect-square" artClass="animate-floaty !h-[78%]" />
-            <div className="absolute left-4 top-4 flex gap-1.5">
-              {onSale(product) && <span className="tag bg-pink text-white">Sale</span>}
-              {product.isNew && <span className="tag bg-ink text-milk">New</span>}
+          <motion.div key={current?.src || shade?.hex} initial={{ opacity: 0.4, scale: 0.985 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.35 }} className="relative">
+            {current?.video ? (
+              <div className="relative aspect-square w-full overflow-hidden rounded-blob bg-blush-soft sm:aspect-[5/4] lg:aspect-square">
+                <AutoplayVideo src={current.src} poster={posterOf(current.src)} className="pointer-events-none h-full w-full object-cover" />
+              </div>
+            ) : (
+              <ProductVisual image={mainPhoto} art={product.art} color={shade?.hex || undefined} className="aspect-square w-full rounded-blob sm:aspect-[5/4] lg:aspect-square" artClass="animate-floaty !h-[78%]" />
+            )}
+            <div className="absolute left-4 top-4 flex flex-col items-start gap-1.5">
+              {product.isLimited && <span className="tag-limited">Limited edition</span>}
+              <div className="flex gap-1.5">
+                {onSale(product) && <span className="tag bg-pink text-white">Sale</span>}
+                {product.isNew && <span className="tag bg-ink text-milk">New</span>}
+              </div>
             </div>
             <WishButton id={product.id} className="absolute right-4 top-4 !h-11 !w-11" />
           </motion.div>
-          {photos.length > 1 && (
+          {media.length > 1 && (
             <div className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto">
-              {photos.map((src, i) => (
-                <button key={src} onClick={() => setPhoto(i)} className={cx("h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-2 transition", i === photo ? "border-pink" : "border-transparent opacity-70 hover:opacity-100")} aria-label={`Photo ${i + 1}`}>
-                  <img src={src} alt="" className="h-full w-full object-cover" />
+              {media.map((m, i) => (
+                <button key={m.src} onClick={() => setPhoto(i)} className={cx("h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-blush-soft transition", i === photo ? "border-pink" : "border-transparent opacity-70 hover:opacity-100")} aria-label={m.video ? `Video ${i + 1}` : `Photo ${i + 1}`}>
+                  {m.video
+                    ? <AutoplayVideo src={m.src} poster={posterOf(m.src)} className="pointer-events-none h-full w-full object-cover" />
+                    : <img src={m.src} alt="" className="h-full w-full object-cover" />}
                 </button>
               ))}
             </div>
@@ -122,6 +143,13 @@ function Details({ product, reviews, related }: { product: Product; reviews: Rev
             {money(finalPrice(product), cur)}
             {onSale(product) && <s className="ml-2.5 text-lg font-normal text-ink-mute">{money(product.price, cur)}</s>}
           </p>
+
+          {product.isLimited && (
+            <div className="mt-5 flex items-center gap-3 rounded-2xl bg-[linear-gradient(110deg,#FBF0DC,#FFF9EF)] px-4 py-3 ring-1 ring-gold/30">
+              <span className="tag-limited shrink-0">Limited edition</span>
+              <p className="text-[13.5px] leading-snug text-ink-soft">A limited run. Once it sells out, it won't be back.</p>
+            </div>
+          )}
 
           {shaded && (
             <div className="mt-6">

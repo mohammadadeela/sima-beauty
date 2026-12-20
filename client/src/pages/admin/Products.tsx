@@ -1,6 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ImagePlus, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Link } from "wouter";
+import { CloudUpload, Download, Film, ImagePlus, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { ART_KINDS, SHADE_FAMILIES, type ArtKind, type Brand, type Category, type Product } from "@shared/types";
 import { ProductArt } from "@/components/brand/ProductArt";
 import { ProductVisual } from "@/components/product/ProductCard";
@@ -9,29 +10,29 @@ import { api } from "@/lib/api";
 import { cx, finalPrice, hasShades, money, onSale, totalStock } from "@/lib/format";
 import { useSettings } from "@/lib/queries";
 import { toast } from "@/lib/store";
-import { Badge, confirmDelete, Field, IconBtn, NumberInput, PageHead, run, Table, Toggle, uploadImages } from "./ui";
+import { Badge, confirmDelete, Field, IconBtn, NumberInput, PageHead, run, Table, Toggle, uploadImages, uploadVideo } from "./ui";
 import { tr, useT } from "./i18n";
 
 interface ShadeDraft { id?: number; name: string; hex: string; family: string; stock: number; image: string | null }
 interface Draft {
   id?: number; name: string; brandId: number | null; categoryId: number | null;
   description: string; howToUse: string; ingredients: string;
-  price: number; salePrice: number | null; images: string[]; art: ArtKind; finish: string;
-  isActive: boolean; isFeatured: boolean; isNew: boolean; isDeal: boolean;
+  price: number; salePrice: number | null; images: string[]; videos: string[]; art: ArtKind; finish: string;
+  isActive: boolean; isFeatured: boolean; isNew: boolean; isDeal: boolean; isLimited: boolean;
   shades: ShadeDraft[]; withShades: boolean;
 }
 
 const blank = (): Draft => ({
   name: "", brandId: null, categoryId: null, description: "", howToUse: "", ingredients: "",
-  price: 0, salePrice: null, images: [], art: "lipstick", finish: "",
-  isActive: true, isFeatured: false, isNew: true, isDeal: false,
+  price: 0, salePrice: null, images: [], videos: [], art: "lipstick", finish: "",
+  isActive: true, isFeatured: false, isNew: true, isDeal: false, isLimited: false,
   shades: [{ name: "", hex: "", family: "", stock: 10, image: null }], withShades: false,
 });
 
 const fromProduct = (p: Product): Draft => ({
   id: p.id, name: p.name, brandId: p.brandId, categoryId: p.categoryId, description: p.description, howToUse: p.howToUse, ingredients: p.ingredients,
-  price: p.price, salePrice: p.salePrice, images: p.images, art: p.art, finish: p.finish,
-  isActive: p.isActive, isFeatured: p.isFeatured, isNew: p.isNew, isDeal: p.isDeal,
+  price: p.price, salePrice: p.salePrice, images: p.images, videos: p.videos || [], art: p.art, finish: p.finish,
+  isActive: p.isActive, isFeatured: p.isFeatured, isNew: p.isNew, isDeal: p.isDeal, isLimited: !!p.isLimited,
   shades: p.shades.map((s) => ({ id: s.id, name: s.name, hex: s.hex, family: s.family, stock: s.stock, image: s.image })),
   withShades: hasShades(p),
 });
@@ -48,12 +49,13 @@ export default function Products() {
 
   const term = text.trim().toLowerCase();
   const shown = products?.filter((p) => (!cat || p.categoryId === cat) && (!term || `${p.name} ${p.brandName}`.toLowerCase().includes(term)));
-  const flip = (p: Product, key: "isActive" | "isFeatured" | "isNew" | "isDeal") =>
+  const flip = (p: Product, key: "isActive" | "isFeatured" | "isNew" | "isDeal" | "isLimited") =>
     run(() => api(`/api/admin/products/${p.id}`, { method: "PATCH", body: { [key]: !p[key] } }), "Updated");
 
   return (
     <>
       <PageHead title={t("Products")} hint={products ? `${t.n(products.length, "{n} product", "{n} products")}. ${t("Click the pencil to edit.")}` : undefined}>
+        <Link href="/admin/bulk" className="btn-line bg-white"><CloudUpload size={18} />{t("Bulk upload")}</Link>
         <button onClick={() => setDraft(blank())} className="btn-pink"><Plus size={18} />{t("Add product")}</button>
       </PageHead>
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -64,7 +66,7 @@ export default function Products() {
           <input className="field h-10 ps-10" placeholder={t("Search products")} value={text} onChange={(e) => setText(e.target.value)} aria-label={t("Search products")} />
         </div>
       </div>
-      <Table head={["Product", "Price", "Stock", "On store", "Bestseller", "New", "Deal", ""].map((h) => (h ? t(h) : ""))} empty={shown && !shown.length}>
+      <Table head={["Product", "Price", "Stock", "On store", "Bestseller", "New", "Limited", "Deal", ""].map((h) => (h ? t(h) : ""))} empty={shown && !shown.length}>
         {shown?.map((p) => {
           const stock = totalStock(p);
           return (
@@ -72,7 +74,7 @@ export default function Products() {
               <td>
                 <button onClick={() => setDraft(fromProduct(p))} className="flex items-center gap-3 text-start">
                   <ProductVisual image={p.images[0]} art={p.art} color={p.shades[0]?.hex} className="h-14 w-12 shrink-0 rounded-xl" />
-                  <span><span className="block font-semibold">{p.name}</span><span className="text-[12.5px] text-ink-mute">{[p.brandName, p.categoryName].filter(Boolean).join(", ")}</span></span>
+                  <span><span className="block font-semibold">{p.name}</span><span className="text-[12.5px] text-ink-mute">{[p.brandName, p.categoryName].filter(Boolean).join(", ")}</span>{p.isLimited && <span className="tag-limited ms-0 mt-1 !flex w-max">{t("Limited edition")}</span>}</span>
                 </button>
               </td>
               <td className="price whitespace-nowrap">{money(finalPrice(p), cur)}{onSale(p) && <s className="ms-1.5 text-[12.5px] font-normal text-ink-mute">{money(p.price, cur)}</s>}</td>
@@ -80,6 +82,7 @@ export default function Products() {
               <td><Toggle on={p.isActive} onChange={() => flip(p, "isActive")} /></td>
               <td><Toggle on={p.isFeatured} onChange={() => flip(p, "isFeatured")} /></td>
               <td><Toggle on={p.isNew} onChange={() => flip(p, "isNew")} /></td>
+              <td><Toggle on={!!p.isLimited} onChange={() => flip(p, "isLimited")} /></td>
               <td><Toggle on={p.isDeal} onChange={() => flip(p, "isDeal")} /></td>
               <td>
                 <div className="flex justify-end">
@@ -183,6 +186,8 @@ function ProductForm({ initial, categories, brands, currency, onDone }: { initia
           )}
         </div>
 
+        <VideoField videos={d.videos} onChange={(v) => set("videos", v)} />
+
         {/* Shades and stock */}
         <div className="rounded-3xl bg-blush-soft p-4">
           <Toggle on={d.withShades} onChange={(v) => set("withShades", v)} label={t("This product comes in shades")} hint={t("Turn off for products with a single version, like a brush.")} />
@@ -217,6 +222,7 @@ function ProductForm({ initial, categories, brands, currency, onDone }: { initia
           <Toggle on={d.isActive} onChange={(v) => set("isActive", v)} label={t("Show on the store")} />
           <Toggle on={d.isFeatured} onChange={(v) => set("isFeatured", v)} label={t("Bestseller")} hint={t("Appears in the Bestsellers row.")} />
           <Toggle on={d.isNew} onChange={(v) => set("isNew", v)} label={t("New")} hint={t("Gets a New tag and joins Just landed.")} />
+          <Toggle on={d.isLimited} onChange={(v) => set("isLimited", v)} label={t("Limited edition")} hint={t("Gets a gold Limited edition tag and joins the Limited edition row.")} />
           <Toggle on={d.isDeal} onChange={(v) => set("isDeal", v)} label={t("Deal of the day")} hint={t("Shown in the deal banner. Set a sale price too.")} />
         </div>
       </div>
@@ -225,5 +231,86 @@ function ProductForm({ initial, categories, brands, currency, onDone }: { initia
         <button type="button" onClick={onDone} className="btn-line">{t("Cancel")}</button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Product videos. The file keeps its sound (for Instagram and TikTok, use the
+ * download button), but the store always plays it muted, looping, with no icons.
+ */
+function VideoField({ videos, onChange }: { videos: string[]; onChange: (v: string[]) => void }) {
+  const t = useT();
+  const input = useRef<HTMLInputElement>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const latest = useRef(videos);
+  latest.current = videos;
+
+  const pick = async (files: FileList | null) => {
+    const list = Array.from(files || []).slice(0, Math.max(0, 6 - videos.length));
+    for (const file of list) {
+      setProgress(0);
+      try {
+        const { url } = await uploadVideo(file, setProgress);
+        onChange([...latest.current, url]);
+      } catch (err: any) { toast(tr(err.message), "error"); }
+    }
+    setProgress(null);
+  };
+
+  return (
+    <div>
+      <span className="label">{t("Videos")}</span>
+      <div className="flex flex-wrap gap-2.5">
+        {videos.map((src) => (
+          <VideoTile key={src} src={src} onRemove={() => onChange(videos.filter((x) => x !== src))} />
+        ))}
+        {videos.length < 6 && (
+          <button type="button" disabled={progress !== null} onClick={() => input.current?.click()} className="flex h-32 w-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-ink/20 bg-blush-soft px-2 text-center text-[12px] font-medium text-ink-soft hover:border-pink">
+            {progress !== null ? (
+              <>
+                <span className="relative h-1.5 w-16 overflow-hidden rounded-full bg-white"><span className="absolute inset-y-0 start-0 rounded-full bg-pink transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} /></span>
+                <span className="text-pink">{Math.round(progress * 100)}%</span>
+              </>
+            ) : <><Film size={20} />{t("Add video")}</>}
+          </button>
+        )}
+        <input ref={input} type="file" accept="video/*" multiple hidden onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
+      </div>
+      <p className="mt-2 text-[12.5px] text-ink-mute">{t("Up to 120 MB each. The sound is kept in the file but the store always plays it silent, on repeat, with no icons.")}</p>
+    </div>
+  );
+}
+
+function VideoTile({ src, onRemove }: { src: string; onRemove: () => void }) {
+  const t = useT();
+  const [status, setStatus] = useState("ready");
+  useEffect(() => {
+    let stop = false;
+    const check = async () => {
+      try {
+        const r = await fetch(`/api/admin/video-status?url=${encodeURIComponent(src)}`, { credentials: "same-origin" }).then((x) => x.json());
+        if (stop) return;
+        setStatus(r.status);
+        if (r.status === "working") setTimeout(check, 3000);
+      } catch { if (!stop) setTimeout(check, 5000); }
+    };
+    check();
+    return () => { stop = true; };
+  }, [src]);
+
+  return (
+    <div className="relative h-32 w-24 overflow-hidden rounded-2xl bg-ink/5">
+      {status === "ready" ? (
+        <video src={src} muted loop autoPlay playsInline className="h-full w-full object-cover" />
+      ) : (
+        <span className="flex h-full w-full flex-col items-center justify-center gap-1.5 px-2 text-center text-[11px] font-medium text-ink-soft">
+          {status === "working" ? <><Spinner className="h-5 w-5 text-pink" />{t("Preparing video")}</> : <span className="text-pink-deep">{t("This video could not be read. Remove it and try another file.")}</span>}
+        </span>
+      )}
+      <button type="button" onClick={onRemove} className="absolute end-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white" aria-label={t("Remove video")}><X size={13} /></button>
+      {status === "ready" && (
+        <a href={src} download className="absolute bottom-1 end-1 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-ink" title={t("Download with sound")} aria-label={t("Download with sound")}><Download size={13} /></a>
+      )}
+    </div>
   );
 }

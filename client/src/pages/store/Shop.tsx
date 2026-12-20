@@ -22,12 +22,12 @@ export default function Shop() {
 
   const category = data?.categories.find((c) => c.slug === get("category"));
   const brand = data?.brands.find((b) => b.slug === get("brand"));
-  const title = get("q") ? `Results for "${get("q")}"` : brand && category ? `${brand.name} ${category.name}` : brand?.name || category?.name || (get("sale") ? "On sale" : get("new") ? "Just landed" : "All makeup");
+  const title = get("q") ? `Results for "${get("q")}"` : brand && category ? `${brand.name} ${category.name}` : brand?.name || category?.name || (get("limited") ? "Limited edition" : get("sale") ? "On sale" : get("new") ? "Just landed" : "All makeup");
   usePageTitle(title);
 
   const { data: products, isPlaceholderData, isLoading } = useProducts({
     category: get("category"), brand: get("brand"), family: get("family"), q: get("q"),
-    sale: get("sale") === "1", new: get("new") === "1", max: get("max"), sort: get("sort") || "popular",
+    sale: get("sale") === "1", new: get("new") === "1", limited: get("limited") === "1", max: get("max"), sort: get("sort") || "popular",
   });
 
   /** Change one filter and keep the rest. */
@@ -36,14 +36,16 @@ export default function Shop() {
     if (value) next.set(key, value); else next.delete(key);
     navigate(`/shop${next.toString() ? `?${next}` : ""}`, { replace: true });
   };
-  const activeCount = ["brand", "family", "sale", "new", "max"].filter((k) => get(k)).length;
+  const activeCount = ["brand", "family", "sale", "new", "limited", "max"].filter((k) => get(k)).length;
   const cur = data?.settings.currency || "₪";
+  // a brand with nothing on the shelf yet would only lead to an empty page
+  const brandsWithProducts = (data?.brands || []).filter((b) => Number(b.productCount) > 0 || b.slug === get("brand"));
 
   const filters = (
     <div className="grid gap-7">
-      {!!data?.brands.length && <FilterGroup title="Brand">
+      {!!brandsWithProducts.length && <FilterGroup title="Brand">
         <div className="grid gap-0.5">
-          {data.brands.map((b) => (
+          {brandsWithProducts.map((b) => (
             <button key={b.id} onClick={() => set("brand", get("brand") === b.slug ? "" : b.slug)}
               className={cx("flex items-center justify-between rounded-xl px-3 py-2 text-left text-[14.5px] transition", get("brand") === b.slug ? "bg-ink font-semibold text-milk" : "hover:bg-blush-soft")}>
               {b.name}<span className={cx("text-[12px]", get("brand") === b.slug ? "text-milk/60" : "text-ink-mute")}>{b.productCount}</span>
@@ -72,6 +74,7 @@ export default function Shop() {
         <div className="flex flex-wrap gap-2">
           <button onClick={() => set("sale", get("sale") ? "" : "1")} className={cx("chip", get("sale") && "chip-on")}>On sale</button>
           <button onClick={() => set("new", get("new") ? "" : "1")} className={cx("chip", get("new") && "chip-on")}>New in</button>
+          {(!!data?.limitedCount || !!get("limited")) && <button onClick={() => set("limited", get("limited") ? "" : "1")} className={cx("chip", get("limited") && "chip-on")}>Limited edition</button>}
         </div>
       </FilterGroup>
     </div>

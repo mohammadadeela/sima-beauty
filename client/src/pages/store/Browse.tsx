@@ -27,19 +27,21 @@ export function Wishlist() {
 export function Brands() {
   usePageTitle("Brands");
   const { data } = useBootstrap();
+  // only brands with something on the shelf: an empty brand page is a dead end
+  const brands = (data?.brands || []).filter((b) => Number(b.productCount) > 0);
   return (
     <div className="wrap py-10 sm:py-14">
       <h1 className="text-[2.6rem] font-semibold leading-none sm:text-[3.6rem]">Brands</h1>
       <p className="mt-3 text-[15.5px] text-ink-soft">Every product is 100% original.</p>
-      {data && !data.brands.length && (
+      {data && !brands.length && (
         <div className="mt-7"><Empty title="Brands are on their way" text="We are filling the shelves right now. Check back very soon."><Link href="/" className="btn-pink">Back to home</Link></Empty></div>
       )}
       <div className="mt-7 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-        {data?.brands.map((b, i) => (
+        {brands.map((b, i) => (
           <Reveal key={b.id} delay={(i % 4) * 0.05}>
             <Link href={`/shop?brand=${b.slug}`} className="group flex h-36 flex-col items-center justify-center rounded-blob bg-white px-4 text-center shadow-soft transition-colors duration-300 hover:bg-pink sm:h-44">
               {b.logo ? <img src={b.logo} alt={b.name} className="max-h-14 max-w-[70%] object-contain" /> : <span className="font-display text-2xl font-semibold italic transition-colors group-hover:text-white sm:text-3xl">{b.name}</span>}
-              <span className="mt-2 text-[13px] text-ink-mute transition-colors group-hover:text-white/80">{b.productCount} {b.productCount === 1 ? "product" : "products"}</span>
+              <span className="mt-2 text-[13px] text-ink-mute transition-colors group-hover:text-white/80">{b.productCount} {Number(b.productCount) === 1 ? "product" : "products"}</span>
             </Link>
           </Reveal>
         ))}

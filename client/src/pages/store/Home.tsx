@@ -19,10 +19,12 @@ export default function Home() {
   const featured = useProducts({ featured: true, limit: 12 });
   const fresh = useProducts({ new: true, sort: "new", limit: 12 });
   const deals = useProducts({ deal: true, limit: 3 });
+  const limited = useProducts({ limited: true, limit: 12 });
   const any = useProducts({ limit: 1 }); // an empty store (just launched) hides the sections that need products
   if (!data) return <div className="-mt-16 h-screen bg-ink lg:-mt-[72px]" />;
   const { settings, categories, brands } = data;
   const featuredBrands = brands.filter((b) => b.isFeatured);
+  const brandsOnShelf = featuredBrands.filter((b) => Number(b.productCount) > 0);
   const hasProducts = !!any.data?.length;
 
   return (
@@ -55,6 +57,8 @@ export default function Home() {
 
       <Rail title="Bestsellers" products={featured.data} action={<Link href="/shop?sort=popular" className="btn-line btn-sm hidden sm:inline-flex">Shop all</Link>} />
 
+      {limited.data && limited.data.length > 0 && <LimitedEdition products={limited.data} />}
+
       {settings.shadeMatchOn && hasProducts && <ShadeMatch />}
 
       {settings.lashOn && <LashShowcase settings={settings} />}
@@ -68,10 +72,10 @@ export default function Home() {
       <Rail title="Just landed" products={fresh.data} action={<Link href="/shop?new=1" className="btn-line btn-sm hidden sm:inline-flex">See all new</Link>} />
 
       {/* Brands */}
-      {featuredBrands.length > 0 && <section className="wrap">
+      {brandsOnShelf.length > 0 && <section className="wrap">
         <SectionHead title="Brands we carry" href="/brands" action="All brands" />
         <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
-          {featuredBrands.slice(0, 8).map((b) => (
+          {brandsOnShelf.slice(0, 8).map((b) => (
             <Link key={b.id} href={`/shop?brand=${b.slug}`} className="group flex h-24 items-center justify-center rounded-3xl border border-ink/10 bg-white px-4 text-center transition-colors duration-300 hover:border-ink hover:bg-ink sm:h-28">
               {b.logo ? <img src={b.logo} alt={b.name} className="max-h-12 max-w-[70%] object-contain transition group-hover:brightness-0 group-hover:invert" /> : (
                 <span className="font-display text-xl font-semibold italic transition-colors group-hover:text-milk sm:text-2xl">{b.name}</span>
@@ -81,6 +85,23 @@ export default function Home() {
         </div>
       </section>}
     </div>
+  );
+}
+
+/** Limited edition: a champagne-lit stage, so these pieces feel rare. */
+function LimitedEdition({ products }: { products: Product[] }) {
+  return (
+    <section className="relative overflow-hidden bg-[linear-gradient(160deg,#F6E3BD_0%,#FFF6FA_55%,#FFE1EE_100%)] py-12 sm:py-16">
+      <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-gold/30 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-28 -left-16 h-64 w-64 rounded-full bg-pink/20 blur-3xl" />
+      <div className="relative">
+        <Rail
+          title={<span className="flex flex-col gap-3"><span className="tag-limited self-start">Limited edition</span><span>Here for a short time</span></span>}
+          products={products}
+          action={<Link href="/shop?limited=1" className="btn-line btn-sm hidden bg-white/60 sm:inline-flex">See all</Link>}
+        />
+      </div>
+    </section>
   );
 }
 
