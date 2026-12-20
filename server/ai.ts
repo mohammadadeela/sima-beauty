@@ -26,7 +26,8 @@ function stopReason(status: number, body: string): string | null {
 
 const clean = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+\n/g, "\n").trim().slice(0, max) : "");
 
-export async function fillFromPhotos(images: string[], brands: string[], categories: string[]): Promise<Partial<BulkData>> {
+/** categories as "Lips" or "Lips > Lipstick" for a subcategory */
+export async function fillFromPhotos(images: string[], brands: string[], categories: string[]): Promise<Partial<BulkData> & { categoryNames?: string[] }> {
   const key = aiKey();
   if (!key) throw new AiStop("No AI key on the server yet (GEMINI_API_KEY).");
 
@@ -48,7 +49,7 @@ Return only JSON with these keys:
 {
  "name": "the product's own name as the brand writes it, WITHOUT the brand name; add the size if it is printed (e.g. \\"Soft Pinch Liquid Blush\\" or \\"Lip Sleeping Mask 20 g\\")",
  "brand": "one of these exactly: ${brands.join(" | ")}. If the brand on the pack is not in that list, write it as printed. Empty if you cannot tell.",
- "category": "the best fit, one of these exactly: ${categories.join(" | ")}",
+ "categories": ["every category or subcategory from this list that fits, written exactly as listed (a subcategory as 'Category > Subcategory'): ${categories.join(" | ")}. Usually one or two; never invent new ones."],
  "finish": "one or two words such as Matte, Satin, Glossy, Shimmer, Dewy, Natural, Radiant; empty if it does not apply",
  "description": "2 or 3 short, warm sentences that make a young woman want it: what it is, the effect, why it is loved. No medical claims.",
  "howToUse": "1 or 2 short sentences; empty if not useful",
@@ -95,7 +96,7 @@ Return only JSON with these keys:
   return {
     name: clean(data.name, 140),
     brand: clean(data.brand, 60),
-    category: clean(data.category, 60),
+    categoryNames: (Array.isArray(data.categories) ? data.categories : [data.category]).map((c: unknown) => clean(c, 120)).filter(Boolean).slice(0, 6),
     finish: clean(data.finish, 40),
     description: clean(data.description, 4000),
     howToUse: clean(data.howToUse, 4000),

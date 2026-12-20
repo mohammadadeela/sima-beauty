@@ -1,9 +1,9 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import type { Brand, Category, Product, Quote, Review, Settings, User } from "@shared/types";
+import type { Brand, Bundle, Category, Product, Quote, Review, Settings, User } from "@shared/types";
 import { api, queryClient } from "./api";
 import { useBag } from "./store";
 
-interface Bootstrap { settings: Settings; categories: Category[]; brands: Brand[]; limitedCount: number }
+interface Bootstrap { settings: Settings; categories: Category[]; brands: Brand[]; limitedCount: number; bundleCount: number; shadeFamilies: string[] }
 
 /** Store settings, categories and brands. Loaded once and shared by every page. */
 export function useBootstrap() {
@@ -23,16 +23,17 @@ export function useProducts(params: Record<string, string | number | boolean | u
 }
 
 export function useProduct(slug: string) {
-  return useQuery<{ product: Product; reviews: Review[]; related: Product[] }>({ queryKey: [`/api/products/${slug}`], retry: false });
+  return useQuery<{ product: Product; reviews: Review[]; related: Product[]; bundles: Bundle[] }>({ queryKey: [`/api/products/${slug}`], retry: false });
 }
 
 /** Live prices, stock and offers for whatever is in the bag. */
 export function useQuote(zoneId?: string) {
   const lines = useBag((s) => s.lines);
+  const bundles = useBag((s) => s.bundles) || [];
   const code = useBag((s) => s.code);
   return useQuery<Quote>({
-    queryKey: ["quote", lines, code, zoneId || ""],
-    queryFn: () => api("/api/quote", { body: { lines, code, zoneId } }),
+    queryKey: ["quote", lines, bundles, code, zoneId || ""],
+    queryFn: () => api("/api/quote", { body: { lines, bundles, code, zoneId } }),
     placeholderData: keepPreviousData,
     staleTime: 15_000,
   });
@@ -51,4 +52,8 @@ export function useLogout() {
       queryClient.setQueryData(["/api/auth/me"], null);
     },
   });
+}
+
+export function useBundles(enabled = true) {
+  return useQuery<Bundle[]>({ queryKey: ["/api/bundles"], enabled, staleTime: 60_000 });
 }

@@ -8,12 +8,30 @@ export const ART_KINDS: ArtKind[] = [
   "lipstick", "gloss", "liner", "mascara", "palette", "foundation", "compact", "polish", "brush",
 ];
 
-export const SHADE_FAMILIES = ["nude", "pink", "red", "berry", "coral", "brown"] as const;
+/**
+ * Colour families for shades of any product: lip and cheek colours, skin tones
+ * for foundation and concealer, eye and nail colours, metallics, and "clear".
+ */
+export const SHADE_FAMILIES = [
+  "nude", "pink", "red", "berry", "coral", "peach", "orange", "brown", "purple",
+  "fair", "light", "medium", "tan", "deep",
+  "gold", "bronze", "silver", "black", "white", "blue", "green", "clear",
+] as const;
 export type ShadeFamily = (typeof SHADE_FAMILIES)[number];
+
+/** The swatch shown for each family in filters and pickers. */
+export const SHADE_FAMILY_HEX: Record<ShadeFamily, string> = {
+  nude: "#C98B7B", pink: "#EC5C93", red: "#C2183F", berry: "#6E1238", coral: "#F0624D", peach: "#F5A88E",
+  orange: "#E8732C", brown: "#8A5346", purple: "#7B3FA0", fair: "#F3D9C6", light: "#E6BFA0", medium: "#C99872",
+  tan: "#A8714C", deep: "#6B4029", gold: "#D4AF37", bronze: "#A8693A", silver: "#C0C4CC", black: "#1E1A1D",
+  white: "#F7F4F2", blue: "#3D6FD1", green: "#3F8F5B", clear: "#EEF1F4",
+};
 
 export interface Category {
   id: number; name: string; slug: string; image: string | null;
   color: string; art: ArtKind; sortOrder: number; isActive: boolean;
+  /** set on a subcategory: the category it sits in */
+  parentId: number | null;
   productCount?: number;
 }
 
@@ -31,6 +49,8 @@ export interface Shade {
 export interface Product {
   id: number; name: string; slug: string;
   brandId: number | null; categoryId: number | null;
+  /** every category and subcategory the product is in; categoryId is the main one */
+  categoryIds: number[];
   brandName?: string | null; brandSlug?: string | null;
   categoryName?: string | null; categorySlug?: string | null;
   description: string; howToUse: string; ingredients: string;
@@ -44,7 +64,7 @@ export interface Product {
 
 /** What the AI (and then the admin) fills in for one bulk-upload product. */
 export interface BulkData {
-  name: string; brand: string; category: string;
+  name: string; brand: string; category: string; categoryIds: number[];
   description: string; howToUse: string; ingredients: string; finish: string;
   price: number | null; salePrice: number | null; stock: number;
   shades: { name: string; hex: string; family: string; stock: number }[];
@@ -86,6 +106,8 @@ export interface OrderItem {
   id: number; orderId: number; productId: number | null; shadeId: number | null;
   name: string; brandName: string; shadeName: string; shadeHex: string;
   image: string; art: ArtKind; price: number; qty: number;
+  /** set when the piece came as part of a saving bundle */
+  bundleName: string;
 }
 
 export interface Order {
@@ -131,6 +153,7 @@ export interface Settings {
   // home blocks
   banners: Banner[];
   shadeMatchOn: boolean;
+  brandsOn: boolean;
   lashOn: boolean;
   lashTitle: string;
   lashText: string;
@@ -178,8 +201,31 @@ export interface Settings {
 }
 
 export interface CartLine { shadeId: number; qty: number }
+export interface BundleLine { bundleId: number; qty: number }
+
+/** One piece inside a saving bundle: a product in one shade, n times. */
+export interface BundleItem {
+  shadeId: number; qty: number; productId: number; slug: string; name: string; brandName: string;
+  shadeName: string; shadeHex: string; hasShades: boolean; image: string; art: ArtKind; price: number; stock: number; active: boolean;
+}
+
+/** A saving bundle: several products at one price. */
+export interface Bundle {
+  id: number; name: string; slug: string; description: string; image: string | null;
+  price: number; tag: string; isActive: boolean; isFeatured: boolean; sortOrder: number; soldCount: number;
+  items: BundleItem[];
+  /** what the pieces cost one by one */
+  value: number;
+  saving: number;
+  /** how many whole bundles can be sold right now */
+  available: number;
+}
 
 export interface Quote {
+  bundles: {
+    bundleId: number; slug: string; name: string; image: string; price: number; value: number; qty: number; available: number;
+    items: { name: string; brandName: string; shadeName: string; image: string; art: ArtKind; qty: number }[];
+  }[];
   lines: {
     shadeId: number; productId: number; slug: string; name: string; brandName: string;
     shadeName: string; shadeHex: string; image: string; art: ArtKind;

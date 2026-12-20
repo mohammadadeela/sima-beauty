@@ -6,6 +6,7 @@ import { one, q, tx } from "../db";
 import { getSettings } from "../settings";
 import { listProducts, PRODUCT_SELECT } from "../catalog";
 import { buildQuote } from "../pricing";
+import { bundlesWithProduct, loadBundles } from "../bundles";
 
 export const store = Router();
 
@@ -16,13 +17,18 @@ const writeLimit = rateLimit({ windowMs: 10 * 60 * 1000, limit: 30, standardHead
 store.get("/bootstrap", async (_req, res) => {
   const [settings, categories, brands, counts] = await Promise.all([
     getSettings(),
-    q(`SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id AND p.is_active) AS product_count
-       FROM categories c WHERE c.is_active ORDER BY c.sort_order, c.id`),
+    q(`SELECT c.*, (SELECT COUNT(DISTINCT pc.product_id) FROM product_categories pc
+         JOIN products p ON p.id = pc.product_id AND p.is_active JOIN categories cc ON cc.id = pc.category_id
+         WHERE cc.id = c.id OR cc.parent_id = c.id) AS product_count
+       FROM categories c WHERE c.is_active AND (c.parent_id IS NULL OR EXISTS (SELECT 1 FROM categories pa WHERE pa.id = c.parent_id AND pa.is_active))
+       ORDER BY c.sort_order, c.id`),
     q(`SELECT b.*, (SELECT COUNT(*) FROM products p WHERE p.brand_id = b.id AND p.is_active) AS product_count
        FROM brands b WHERE b.is_active ORDER BY b.sort_order, b.name`),
-    one<{ limited: number }>("SELECT COUNT(*)::int AS limited FROM products WHERE is_active AND is_limited"),
+    one<{ limited: number; bundles: number; families: string[] }>(`SELECT (SELECT COUNT(*)::int FROM products WHERE is_active AND is_limited) AS limited,
+      (SELECT COUNT(*)::int FROM bundles WHERE is_active) AS bundles,
+      COALESCE((SELECT json_agg(DISTINCT s.family) FROM shades s JOIN products p ON p.id = s.product_id AND p.is_active WHERE s.family <> ''), '[]') AS families`),
   ]);
-  res.json({ settings, categories, brands, limitedCount: counts?.limited ?? 0 });
+  res.json({ settings, categories, brands, limitedCount: counts?.limited ?? 0, bundleCount: counts?.bundles ?? 0, shadeFamilies: counts?.families ?? [] });
 });
 
 store.get("/products", async (req, res) => {
@@ -40,12 +46,13 @@ store.get("/products", async (req, res) => {
 store.get("/products/:slug", async (req, res) => {
   const product = await one<any>(`${PRODUCT_SELECT} WHERE p.slug = $1 AND p.is_active`, [req.params.slug]);
   if (!product) return res.status(404).json({ message: "Product not found." });
-  const [reviews, related] = await Promise.all([
+  const [reviews, related, bundles] = await Promise.all([
     q<Review>("SELECT id, product_id, name, rating, comment, created_at FROM reviews WHERE product_id = $1 AND is_approved ORDER BY created_at DESC LIMIT 50", [product.id]),
     q(`${PRODUCT_SELECT} WHERE p.is_active AND p.id <> $1 AND (p.category_id = $2 OR p.brand_id = $3)
        ORDER BY (p.category_id IS DISTINCT FROM $2), p.sold_count DESC LIMIT 8`, [product.id, product.categoryId, product.brandId]),
+    bundlesWithProduct(product.id),
   ]);
-  res.json({ product, reviews, related });
+  res.json({ product, reviews, related, bundles });
 });
 
 store.post("/products/:id/reviews", writeLimit, async (req, res) => {
@@ -63,6 +70,7 @@ store.post("/products/:id/reviews", writeLimit, async (req, res) => {
 });
 
 const lineSchema = z.object({ shadeId: z.number().int(), qty: z.number().int().min(1).max(20) });
+const bundleLineSchema = z.object({ bundleId: z.number().int(), qty: z.number().int().min(1).max(10) });
 
 // Generous for normal shopping, but stops anyone guessing discount codes by the thousand.
 const quoteLimit = rateLimit({ windowMs: 5 * 60 * 1000, limit: 150, standardHeaders: true, legacyHeaders: false,
@@ -70,14 +78,15 @@ const quoteLimit = rateLimit({ windowMs: 5 * 60 * 1000, limit: 150, standardHead
 
 store.post("/quote", quoteLimit, async (req, res) => {
   const body = z.object({
-    lines: z.array(lineSchema).max(60), code: z.string().max(40).optional(), zoneId: z.string().max(40).optional(),
+    lines: z.array(lineSchema).max(60), bundles: z.array(bundleLineSchema).max(20).default([]), code: z.string().max(40).optional(), zoneId: z.string().max(40).optional(),
   }).safeParse(req.body);
   if (!body.success) return res.status(400).json({ message: "Invalid bag." });
   res.json(await buildQuote(body.data, await getSettings()));
 });
 
 const orderSchema = z.object({
-  lines: z.array(lineSchema).min(1).max(60),
+  lines: z.array(lineSchema).max(60),
+  bundles: z.array(bundleLineSchema).max(20).default([]),
   code: z.string().max(40).optional(),
   zoneId: z.string().min(1).max(40),
   customerName: z.string().trim().min(2).max(80),
@@ -101,6 +110,7 @@ store.post("/orders", writeLimit, async (req, res) => {
     return res.status(400).json({ message: labels[field] || "Please check your details.", field });
   }
   const data = parsed.data;
+  if (!data.lines.length && !data.bundles.length) return res.status(400).json({ message: "Your bag is empty.", field: "lines" });
   const settings = await getSettings();
   if (!req.user && !settings.guestCheckout) return res.status(401).json({ message: "Please sign in to place an order." });
   const zone = settings.zones.find((z) => z.id === data.zoneId);
@@ -110,8 +120,8 @@ store.post("/orders", writeLimit, async (req, res) => {
     const order = await tx(async (client) => {
       // Lock the shade rows so two customers can't buy the last piece at once.
       const quote = await buildQuote(data, settings, client, true);
-      const asked = data.lines.reduce((n, l) => n + l.qty, 0);
-      if (!quote.lines.length || quote.removed > 0 || quote.itemCount < asked) {
+      const asked = data.lines.reduce((n, l) => n + l.qty, 0) + data.bundles.reduce((n, b) => n + b.qty, 0);
+      if ((!quote.lines.length && !quote.bundles.length) || quote.removed > 0 || quote.itemCount < asked) {
         throw Object.assign(new Error("Some items in your bag just sold out. We updated your bag."), { status: 409 });
       }
       if (data.expectedTotal != null && Math.abs(data.expectedTotal - quote.total) > 0.01) {
@@ -135,6 +145,27 @@ store.post("/orders", writeLimit, async (req, res) => {
         );
         await client.query("UPDATE shades SET stock = stock - $1 WHERE id = $2", [l.qty, l.shadeId]);
         await client.query("UPDATE products SET sold_count = sold_count + $1 WHERE id = $2", [l.qty, l.productId]);
+      }
+      // A bundle goes in as its pieces, each marked with the bundle's name; the bundle
+      // price is shared over them in proportion to their own prices.
+      if (quote.bundles.length) {
+        const full = await loadBundles("WHERE bu.id = ANY($1::int[])", [quote.bundles.map((b) => b.bundleId)]);
+        for (const qb of quote.bundles) {
+          const b = full.find((x) => x.id === qb.bundleId);
+          if (!b) continue;
+          const value = b.items.reduce((n, i) => n + i.price * i.qty, 0) || 1;
+          for (const i of b.items) {
+            const unit = Math.round((b.price * (i.price / value)) * 100) / 100;
+            await client.query(
+              `INSERT INTO order_items (order_id, product_id, shade_id, name, brand_name, shade_name, shade_hex, image, art, price, qty, bundle_name)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+              [id, i.productId, i.shadeId, i.name, i.brandName, i.hasShades ? i.shadeName : "", i.shadeHex, i.image, i.art, unit, i.qty * qb.qty, b.name],
+            );
+            await client.query("UPDATE shades SET stock = stock - $1 WHERE id = $2", [i.qty * qb.qty, i.shadeId]);
+            await client.query("UPDATE products SET sold_count = sold_count + $1 WHERE id = $2", [i.qty * qb.qty, i.productId]);
+          }
+          await client.query("UPDATE bundles SET sold_count = sold_count + $1 WHERE id = $2", [qb.qty, b.id]);
+        }
       }
       if (quote.discountCode) {
         await client.query("UPDATE discount_codes SET used_count = used_count + 1 WHERE code = $1", [quote.discountCode]);

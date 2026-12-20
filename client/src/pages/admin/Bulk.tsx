@@ -9,6 +9,7 @@ import { useSettings } from "@/lib/queries";
 import { toast } from "@/lib/store";
 import { confirmDelete, PageHead, Toggle } from "./ui";
 import { tr, useT } from "./i18n";
+import { CategoryPicker } from "./CategoryPicker";
 
 const KEY = ["/api/admin/bulk"];
 const RUN_KEY = "sima-bulk-run";
@@ -301,10 +302,7 @@ function ItemCard({ item, chosen, onChoose, categories, currency, aiReady, onSpl
         <fieldset disabled={locked} className={cx("grid gap-2.5 transition", locked && "opacity-50")}>
           <input className="field h-11 font-semibold" value={d.name || ""} onChange={(e) => change({ name: e.target.value })} placeholder={t("Product name")} aria-label={t("Product name")} />
           <div className="grid grid-cols-2 gap-2">
-            <input className="field h-10 text-[13.5px]" list="bulk-brands" value={d.brand || ""} onChange={(e) => change({ brand: e.target.value })} placeholder={t("Brand")} aria-label={t("Brand")} />
-            <select className="field h-10 text-[13.5px]" value={d.category || ""} onChange={(e) => change({ category: e.target.value })} aria-label={t("Category")}>
-              <option value="">{t("Category")}</option>{categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
-            </select>
+            <input className="field col-span-2 h-10 text-[13.5px]" list="bulk-brands" value={d.brand || ""} onChange={(e) => change({ brand: e.target.value })} placeholder={t("Brand")} aria-label={t("Brand")} />
             <label className="relative">
               <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-mute">{currency}</span>
               <input type="number" min={0} step={0.5} className={cx("field h-10 ps-8 text-[13.5px]", !(Number(d.price) > 0) && "ring-1 ring-pink/40")} value={d.price ?? ""} onChange={(e) => change({ price: e.target.value === "" ? null : Number(e.target.value) })} placeholder={t("Price")} aria-label={t("Price")} />
@@ -313,6 +311,11 @@ function ItemCard({ item, chosen, onChoose, categories, currency, aiReady, onSpl
               <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-mute">{currency}</span>
               <input type="number" min={0} step={0.5} className="field h-10 ps-8 text-[13.5px]" value={d.salePrice ?? ""} onChange={(e) => change({ salePrice: e.target.value === "" ? null : Number(e.target.value) })} placeholder={t("Sale price")} aria-label={t("Sale price")} />
             </label>
+          </div>
+
+          <div className="rounded-2xl bg-blush-soft/60 p-2.5">
+            <p className="mb-1.5 px-0.5 text-[12px] font-semibold text-ink-mute">{t("Categories")}</p>
+            <CategoryPicker compact categories={categories} value={d.categoryIds || []} onChange={(ids) => change({ categoryIds: ids })} />
           </div>
 
           {shades.length > 0 ? (

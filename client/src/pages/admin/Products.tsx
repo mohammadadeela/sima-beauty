@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { CloudUpload, Download, Film, ImagePlus, Pencil, Plus, Search, Trash2, X } from "lucide-react";
-import { ART_KINDS, SHADE_FAMILIES, type ArtKind, type Brand, type Category, type Product } from "@shared/types";
+import { ART_KINDS, SHADE_FAMILIES, SHADE_FAMILY_HEX, type ArtKind, type Brand, type Category, type Product } from "@shared/types";
 import { ProductArt } from "@/components/brand/ProductArt";
 import { ProductVisual } from "@/components/product/ProductCard";
 import { Drawer, Spinner } from "@/components/ui/basics";
@@ -12,10 +12,11 @@ import { useSettings } from "@/lib/queries";
 import { toast } from "@/lib/store";
 import { Badge, confirmDelete, Field, IconBtn, NumberInput, PageHead, run, Table, Toggle, uploadImages, uploadVideo } from "./ui";
 import { tr, useT } from "./i18n";
+import { CategoryPicker } from "./CategoryPicker";
 
 interface ShadeDraft { id?: number; name: string; hex: string; family: string; stock: number; image: string | null }
 interface Draft {
-  id?: number; name: string; brandId: number | null; categoryId: number | null;
+  id?: number; name: string; brandId: number | null; categoryId: number | null; categoryIds: number[];
   description: string; howToUse: string; ingredients: string;
   price: number; salePrice: number | null; images: string[]; videos: string[]; art: ArtKind; finish: string;
   isActive: boolean; isFeatured: boolean; isNew: boolean; isDeal: boolean; isLimited: boolean;
@@ -23,14 +24,14 @@ interface Draft {
 }
 
 const blank = (): Draft => ({
-  name: "", brandId: null, categoryId: null, description: "", howToUse: "", ingredients: "",
+  name: "", brandId: null, categoryId: null, categoryIds: [], description: "", howToUse: "", ingredients: "",
   price: 0, salePrice: null, images: [], videos: [], art: "lipstick", finish: "",
   isActive: true, isFeatured: false, isNew: true, isDeal: false, isLimited: false,
   shades: [{ name: "", hex: "", family: "", stock: 10, image: null }], withShades: false,
 });
 
 const fromProduct = (p: Product): Draft => ({
-  id: p.id, name: p.name, brandId: p.brandId, categoryId: p.categoryId, description: p.description, howToUse: p.howToUse, ingredients: p.ingredients,
+  id: p.id, name: p.name, brandId: p.brandId, categoryId: p.categoryId, categoryIds: p.categoryIds?.length ? p.categoryIds : p.categoryId ? [p.categoryId] : [], description: p.description, howToUse: p.howToUse, ingredients: p.ingredients,
   price: p.price, salePrice: p.salePrice, images: p.images, videos: p.videos || [], art: p.art, finish: p.finish,
   isActive: p.isActive, isFeatured: p.isFeatured, isNew: p.isNew, isDeal: p.isDeal, isLimited: !!p.isLimited,
   shades: p.shades.map((s) => ({ id: s.id, name: s.name, hex: s.hex, family: s.family, stock: s.stock, image: s.image })),
@@ -48,7 +49,8 @@ export default function Products() {
   const [draft, setDraft] = useState<Draft | null>(null);
 
   const term = text.trim().toLowerCase();
-  const shown = products?.filter((p) => (!cat || p.categoryId === cat) && (!term || `${p.name} ${p.brandName}`.toLowerCase().includes(term)));
+  const inCat = (p: Product, id: number) => { const ids = p.categoryIds?.length ? p.categoryIds : [p.categoryId]; return ids.some((x) => x === id || categories.find((c) => c.id === x)?.parentId === id); };
+  const shown = products?.filter((p) => (!cat || inCat(p, cat)) && (!term || `${p.name} ${p.brandName}`.toLowerCase().includes(term)));
   const flip = (p: Product, key: "isActive" | "isFeatured" | "isNew" | "isDeal" | "isLimited") =>
     run(() => api(`/api/admin/products/${p.id}`, { method: "PATCH", body: { [key]: !p[key] } }), "Updated");
 
@@ -60,7 +62,7 @@ export default function Products() {
       </PageHead>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <button onClick={() => setCat(null)} className={cx("chip", !cat && "chip-on")}>{t("All")}</button>
-        {categories.map((c) => <button key={c.id} onClick={() => setCat(c.id)} className={cx("chip", cat === c.id && "chip-on")}>{c.name}</button>)}
+        {categories.filter((c) => !c.parentId).map((c) => <button key={c.id} onClick={() => setCat(c.id)} className={cx("chip", cat === c.id && "chip-on")}>{c.name}</button>)}
         <div className="relative ms-auto w-full sm:w-64">
           <Search size={16} className="absolute start-4 top-1/2 -translate-y-1/2 text-ink-mute" />
           <input className="field h-10 ps-10" placeholder={t("Search products")} value={text} onChange={(e) => setText(e.target.value)} aria-label={t("Search products")} />
@@ -136,14 +138,9 @@ function ProductForm({ initial, categories, brands, currency, onDone }: { initia
       <div className="grid flex-1 content-start gap-5 overflow-y-auto p-5">
         <Field label={t("Product name")}><input className="field" value={d.name} onChange={(e) => set("name", e.target.value)} placeholder="Velvet Matte Lipstick" /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label={t("Brand")}>
+          <Field label={t("Brand")} className="col-span-2">
             <select className="field" value={d.brandId ?? ""} onChange={(e) => set("brandId", e.target.value ? Number(e.target.value) : null)}>
               <option value="">{t("No brand")}</option>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
-          </Field>
-          <Field label={t("Category")}>
-            <select className="field" value={d.categoryId ?? ""} onChange={(e) => { const c = categories.find((x) => x.id === Number(e.target.value)); setD((x) => ({ ...x, categoryId: c?.id ?? null, art: !x.id && c ? c.art : x.art })); }}>
-              <option value="">{t("No category")}</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </Field>
           <Field label={t("Price")}><NumberInput value={d.price} onChange={(n) => set("price", n)} prefix={currency} step={0.5} /></Field>
@@ -153,6 +150,15 @@ function ProductForm({ initial, categories, brands, currency, onDone }: { initia
               <input type="number" className="field ps-9" min={0} step={0.5} value={d.salePrice ?? ""} onChange={(e) => set("salePrice", e.target.value === "" ? null : Number(e.target.value))} />
             </div>
           </Field>
+        </div>
+
+        <div>
+          <span className="label">{t("Categories")}</span>
+          <CategoryPicker categories={categories} value={d.categoryIds} onChange={(ids) => setD((x) => {
+            const firstMain = categories.find((c) => c.id === ids.find((id) => !categories.find((k) => k.id === id)?.parentId));
+            return { ...x, categoryIds: ids, art: !x.id && firstMain ? firstMain.art : x.art };
+          })} />
+          <p className="mt-1.5 text-[12px] text-ink-mute">{t("Pick as many as fit. A product in a subcategory also shows in the category above it.")}</p>
         </div>
 
         <div>
@@ -190,17 +196,18 @@ function ProductForm({ initial, categories, brands, currency, onDone }: { initia
 
         {/* Shades and stock */}
         <div className="rounded-3xl bg-blush-soft p-4">
-          <Toggle on={d.withShades} onChange={(v) => set("withShades", v)} label={t("This product comes in shades")} hint={t("Turn off for products with a single version, like a brush.")} />
+          <Toggle on={d.withShades} onChange={(v) => set("withShades", v)} label={t("This product comes in shades")} hint={t("Any product can have them: lipstick colours, foundation tones, palette colours, nail colours. Turn off for a single version.")} />
           {!d.withShades ? (
             <Field label={t("Pieces in stock")} className="mt-4 max-w-[160px]"><NumberInput value={d.shades[0].stock} onChange={(n) => setShade(0, { stock: Math.round(n) })} /></Field>
           ) : (
             <div className="mt-4 grid gap-2">
-              <div className="grid grid-cols-[44px_1fr_104px_76px_36px] gap-2 px-0.5 text-[12px] font-semibold text-ink-mute"><span>{t("Colour")}</span><span>{t("Shade name")}</span><span>{t("Colour family")}</span><span>{t("Stock")}</span><span /></div>
+              <div className="grid grid-cols-[44px_44px_1fr_112px_70px_36px] gap-2 px-0.5 text-[12px] font-semibold text-ink-mute"><span>{t("Colour")}</span><span>{t("Photo")}</span><span>{t("Shade name")}</span><span>{t("Colour family")}</span><span>{t("Stock")}</span><span /></div>
               {d.shades.map((s, i) => (
-                <div key={s.id ?? `n${i}`} className="grid grid-cols-[44px_1fr_104px_76px_36px] items-center gap-2">
+                <div key={s.id ?? `n${i}`} className="grid grid-cols-[44px_44px_1fr_112px_70px_36px] items-center gap-2">
                   <input type="color" value={s.hex || "#E8257D"} onChange={(e) => setShade(i, { hex: e.target.value.toUpperCase() })} className="h-11 w-11 cursor-pointer rounded-full border-0 bg-transparent p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-2 [&::-webkit-color-swatch]:border-white" aria-label={t("Shade colour")} />
+                  <ShadePhoto value={s.image} onChange={(image) => setShade(i, { image })} />
                   <input className="field h-11 px-3" value={s.name} onChange={(e) => setShade(i, { name: e.target.value })} placeholder="Cherry Bomb" aria-label={t("Shade name")} />
-                  <select className="field h-11 px-2 capitalize" value={s.family} onChange={(e) => setShade(i, { family: e.target.value })} aria-label={t("Colour family")}>
+                  <select className="field h-11 px-2 capitalize" style={s.family ? { boxShadow: `inset 4px 0 0 ${SHADE_FAMILY_HEX[s.family as keyof typeof SHADE_FAMILY_HEX] || "transparent"}` } : undefined} value={s.family} onChange={(e) => setShade(i, { family: e.target.value })} aria-label={t("Colour family")}>
                     <option value="">{t("None")}</option>{SHADE_FAMILIES.map((f) => <option key={f} value={f}>{t(f)}</option>)}
                   </select>
                   <input type="number" min={0} className="field h-11 px-3" value={s.stock} onChange={(e) => setShade(i, { stock: Math.max(0, Math.round(Number(e.target.value))) })} aria-label={t("Stock")} />
@@ -208,7 +215,7 @@ function ProductForm({ initial, categories, brands, currency, onDone }: { initia
                 </div>
               ))}
               <button type="button" onClick={() => set("shades", [...d.shades, { name: "", hex: "#E8257D", family: "", stock: 10, image: null }])} className="btn-line btn-sm mt-1 justify-self-start bg-white"><Plus size={15} />{t("Add shade")}</button>
-              <p className="text-[12.5px] text-ink-mute">{t("The colour family powers the \"Find your shade\" picker on the home page.")}</p>
+              <p className="text-[12.5px] text-ink-mute">{t("A shade's photo shows when a shopper picks it. The colour family powers the shade filter in the shop and the \"Find your shade\" picker.")}</p>
             </div>
           )}
         </div>
@@ -311,6 +318,27 @@ function VideoTile({ src, onRemove }: { src: string; onRemove: () => void }) {
       {status === "ready" && (
         <a href={src} download className="absolute bottom-1 end-1 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-ink" title={t("Download with sound")} aria-label={t("Download with sound")}><Download size={13} /></a>
       )}
+    </div>
+  );
+}
+
+/** A small square: tap to give one shade its own photo, tap again to change it. */
+function ShadePhoto({ value, onChange }: { value: string | null; onChange: (url: string | null) => void }) {
+  const t = useT();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const pick = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setBusy(true);
+    try { const [url] = await uploadImages([files[0]]); onChange(url); } catch (err: any) { toast(tr(err.message), "error"); } finally { setBusy(false); }
+  };
+  return (
+    <div className="relative h-11 w-11">
+      <button type="button" onClick={() => input.current?.click()} className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-ink/15 bg-white text-ink-mute hover:border-pink" aria-label={t("Shade photo")}>
+        {busy ? <Spinner className="h-4 w-4 text-pink" /> : value ? <img src={value} alt="" className="h-full w-full object-cover" /> : <ImagePlus size={16} />}
+      </button>
+      {value && !busy && <button type="button" onClick={() => onChange(null)} className="absolute -end-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink text-white" aria-label={t("Remove photo")}><X size={11} /></button>}
+      <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
     </div>
   );
 }

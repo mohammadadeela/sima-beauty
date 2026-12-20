@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import type { Banner, Product, Settings } from "@shared/types";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import type { ArtKind, Banner, Brand, Bundle, Product, Settings } from "@shared/types";
 import { ProductArt } from "@/components/brand/ProductArt";
 import { Lipstick3D } from "@/components/three/Lipstick3D";
 import { Compact } from "@/components/home/Compact";
@@ -11,7 +11,8 @@ import { ProductCard, ProductVisual, Rail } from "@/components/product/ProductCa
 import { Marquee, Reveal, useCountdown } from "@/components/ui/basics";
 import { usePageTitle } from "@/components/layout/StoreLayout";
 import { cx, finalPrice, firstAvailable, money } from "@/lib/format";
-import { useBootstrap, useProducts } from "@/lib/queries";
+import { useBootstrap, useBundles, useProducts } from "@/lib/queries";
+import { BundleCard } from "@/components/product/BundleCard";
 
 export default function Home() {
   usePageTitle();
@@ -20,22 +21,27 @@ export default function Home() {
   const fresh = useProducts({ new: true, sort: "new", limit: 12 });
   const deals = useProducts({ deal: true, limit: 3 });
   const limited = useProducts({ limited: true, limit: 12 });
+  const bundles = useBundles();
   const any = useProducts({ limit: 1 }); // an empty store (just launched) hides the sections that need products
   if (!data) return <div className="-mt-16 h-screen bg-ink lg:-mt-[72px]" />;
   const { settings, categories, brands } = data;
   const featuredBrands = brands.filter((b) => b.isFeatured);
-  const brandsOnShelf = featuredBrands.filter((b) => Number(b.productCount) > 0);
   const hasProducts = !!any.data?.length;
 
   return (
     <div className="space-y-14 pb-16 sm:space-y-20">
       <Hero settings={settings} brands={featuredBrands.map((b) => b.name)} />
 
+      <Rail title="Just landed" products={fresh.data} action={<Link href="/shop?new=1" className="btn-line btn-sm hidden sm:inline-flex">See all new</Link>} />
+
+      {settings.brandsOn !== false && featuredBrands.length > 0 && <BrandWall brands={featuredBrands} />}
+
+
       {/* Categories */}
       <section className="wrap">
         <SectionHead title="Shop by category" href="/shop" action="See everything" />
         <div className="mt-6 grid grid-cols-3 gap-2.5 sm:gap-4 lg:grid-cols-6">
-          {categories.map((c, i) => (
+          {categories.filter((c) => !c.parentId).map((c, i) => (
             <Reveal key={c.id} delay={i * 0.05}>
               <Link href={`/shop?category=${c.slug}`} className="group relative block aspect-[3/4] overflow-hidden rounded-[1.6rem] sm:rounded-blob" style={{ background: c.color }}>
                 {c.image ? (
@@ -59,6 +65,8 @@ export default function Home() {
 
       {limited.data && limited.data.length > 0 && <LimitedEdition products={limited.data} />}
 
+      {bundles.data && bundles.data.some((b) => b.isFeatured) && <BundleRow bundles={bundles.data.filter((b) => b.isFeatured)} />}
+
       {settings.shadeMatchOn && hasProducts && <ShadeMatch />}
 
       {settings.lashOn && <LashShowcase settings={settings} />}
@@ -69,39 +77,136 @@ export default function Home() {
         </section>
       )}
 
-      <Rail title="Just landed" products={fresh.data} action={<Link href="/shop?new=1" className="btn-line btn-sm hidden sm:inline-flex">See all new</Link>} />
-
-      {/* Brands */}
-      {brandsOnShelf.length > 0 && <section className="wrap">
-        <SectionHead title="Brands we carry" href="/brands" action="All brands" />
-        <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
-          {brandsOnShelf.slice(0, 8).map((b) => (
-            <Link key={b.id} href={`/shop?brand=${b.slug}`} className="group flex h-24 items-center justify-center rounded-3xl border border-ink/10 bg-white px-4 text-center transition-colors duration-300 hover:border-ink hover:bg-ink sm:h-28">
-              {b.logo ? <img src={b.logo} alt={b.name} className="max-h-12 max-w-[70%] object-contain transition group-hover:brightness-0 group-hover:invert" /> : (
-                <span className="font-display text-xl font-semibold italic transition-colors group-hover:text-milk sm:text-2xl">{b.name}</span>
-              )}
-            </Link>
-          ))}
-        </div>
-      </section>}
     </div>
   );
 }
 
-/** Limited edition: a champagne-lit stage, so these pieces feel rare. */
-function LimitedEdition({ products }: { products: Product[] }) {
+/**
+ * The brands the admin switched on, as two slow rows drifting in opposite
+ * directions (they pause under the finger or the mouse). A short list sits still.
+ */
+function BrandWall({ brands }: { brands: Brand[] }) {
+  const tile = (b: Brand) => (
+    <Link key={b.id} href={`/shop?brand=${b.slug}`}
+      className="group mx-1.5 flex h-16 shrink-0 items-center justify-center rounded-full border border-ink/[.07] bg-white px-7 shadow-[0_6px_20px_-12px_rgba(45,15,36,.35)] transition duration-300 hover:-translate-y-0.5 hover:border-pink hover:bg-pink sm:mx-2 sm:h-20 sm:px-9">
+      {b.logo
+        ? <img src={b.logo} alt={b.name} className="max-h-8 max-w-[150px] object-contain transition group-hover:brightness-0 group-hover:invert sm:max-h-10" />
+        : <span className="whitespace-nowrap font-display text-[1.2rem] font-semibold italic text-ink transition-colors group-hover:text-white sm:text-[1.45rem]">{b.name}</span>}
+    </Link>
+  );
+  const still = brands.length <= 6;
+  const half = Math.ceil(brands.length / 2);
   return (
-    <section className="relative overflow-hidden bg-[linear-gradient(160deg,#F6E3BD_0%,#FFF6FA_55%,#FFE1EE_100%)] py-12 sm:py-16">
-      <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-gold/30 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-28 -left-16 h-64 w-64 rounded-full bg-pink/20 blur-3xl" />
-      <div className="relative">
-        <Rail
-          title={<span className="flex flex-col gap-3"><span className="tag-limited self-start">Limited edition</span><span>Here for a short time</span></span>}
-          products={products}
-          action={<Link href="/shop?limited=1" className="btn-line btn-sm hidden bg-white/60 sm:inline-flex">See all</Link>}
-        />
+    <section>
+      <div className="wrap"><SectionHead title="Shop by brand" href="/brands" action="All brands" /></div>
+      {still ? (
+        <div className="wrap mt-6 flex flex-wrap justify-center gap-y-3">{brands.map(tile)}</div>
+      ) : (
+        <div className="relative mt-6 space-y-3 sm:space-y-4">
+          <Marquee speed={Math.max(40, half * 7)}>{brands.slice(0, half).map(tile)}</Marquee>
+          <Marquee speed={Math.max(46, half * 8)} reverse>{brands.slice(half).map(tile)}</Marquee>
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-milk sm:w-24" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-milk sm:w-24" />
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Saving bundles: cards whose pieces fan open; scrolls sideways on a phone. */
+function BundleRow({ bundles }: { bundles: Bundle[] }) {
+  return (
+    <section>
+      <div className="wrap flex items-end justify-between gap-4">
+        <div>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.3em] text-[#A8336A]">Bundle and save</p>
+          <h2 className="mt-1.5 text-[2rem] font-semibold leading-none sm:text-[2.75rem]">Saving bundles</h2>
+        </div>
+        <Link href="/bundles" className="group flex items-center gap-1.5 text-[14px] font-semibold text-pink">All bundles<ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></Link>
+      </div>
+      <div className="no-scrollbar mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:gap-5 sm:px-6 lg:px-[max(2rem,calc((100vw-1320px)/2+2rem))]">
+        {bundles.slice(0, 8).map((b, i) => (
+          <Reveal key={b.id} delay={Math.min(i, 4) * 0.06} className="w-[78%] shrink-0 snap-start sm:w-[44%] lg:w-[31%]">
+            <BundleCard bundle={b} />
+          </Reveal>
+        ))}
       </div>
     </section>
+  );
+}
+
+/**
+ * Limited edition: one big pink card. The title writes itself in, two hand-drawn
+ * arrows draw on and keep pointing down at the pieces, which rise in one by one.
+ */
+function LimitedEdition({ products }: { products: Product[] }) {
+  const row = useRef<HTMLDivElement>(null);
+  const many = products.length > 4;
+  const slide = (dir: number) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.8, behavior: "smooth" });
+  const title = "Limited edition";
+  return (
+    <section className="wrap">
+      <motion.div
+        initial={{ opacity: 0, y: 40, scale: 0.98 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, margin: "-80px" }}
+        transition={{ duration: 0.7, ease: [0.2, 0.7, 0.2, 1] }}
+        className="relative overflow-hidden rounded-[2.2rem] bg-[linear-gradient(165deg,#FAD3E4_0%,#FCE4EE_45%,#F8CFE0_100%)] px-3 pb-6 pt-8 sm:rounded-[2.8rem] sm:px-8 sm:pb-10 sm:pt-12"
+      >
+        {/* soft light drifting behind the products */}
+        <span className="pointer-events-none absolute -left-20 top-1/3 h-72 w-72 animate-[drift_14s_ease-in-out_infinite] rounded-full bg-white/50 blur-3xl" />
+        <span className="pointer-events-none absolute -right-16 -top-10 h-64 w-64 animate-[drift_18s_ease-in-out_infinite_reverse] rounded-full bg-[#F7A9C8]/40 blur-3xl" />
+
+        <div className="relative flex items-center justify-center gap-2 sm:gap-6">
+          <Arrow />
+          <h2 className="whitespace-nowrap text-center font-display text-[1.3rem] font-medium uppercase leading-none tracking-[0.12em] text-[#A8336A] min-[400px]:text-[1.5rem] sm:text-[3rem] sm:tracking-[0.22em]" aria-label={title}>
+            {title.split("").map((ch, i) => (
+              <motion.span key={i} aria-hidden className="inline-block" initial={{ opacity: 0, y: 18, filter: "blur(6px)" }} whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                viewport={{ once: true }} transition={{ duration: 0.5, delay: 0.25 + i * 0.045 }}>
+                {ch === " " ? "\u00A0" : ch}
+              </motion.span>
+            ))}
+          </h2>
+          <Arrow flip />
+        </div>
+        <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 1.1, duration: 0.6 }}
+          className="relative mt-3 text-center text-[11.5px] font-semibold uppercase tracking-[0.3em] text-[#A8336A]/70 sm:text-[12.5px]">
+          Only while stocks last
+        </motion.p>
+
+        <div className="relative mt-7 sm:mt-9">
+          <div ref={row} className={cx(many
+            ? "no-scrollbar -mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-3 pb-1 sm:-mx-8 sm:gap-5 sm:px-8"
+            : "grid grid-cols-2 justify-center gap-3 sm:gap-5 md:grid-cols-[repeat(auto-fit,minmax(200px,250px))]")}>
+            {products.map((p, i) => (
+              <motion.div key={p.id} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+                transition={{ duration: 0.55, delay: 0.5 + Math.min(i, 6) * 0.09 }}
+                className={cx(many && "w-[46%] shrink-0 snap-start sm:w-[30%] lg:w-[23%]")}>
+                <ProductCard product={p} />
+              </motion.div>
+            ))}
+          </div>
+          {many && (
+            <div className="mt-5 flex items-center justify-center gap-2">
+              <button className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-[#A8336A] shadow-soft transition hover:bg-[#A8336A] hover:text-white" onClick={() => slide(-1)} aria-label="Previous"><ArrowLeft size={18} /></button>
+              <Link href="/shop?limited=1" className="flex h-11 items-center rounded-full bg-[#A8336A] px-6 text-[14px] font-semibold text-white shadow-soft transition hover:bg-[#8E2759]">See all</Link>
+              <button className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-[#A8336A] shadow-soft transition hover:bg-[#A8336A] hover:text-white" onClick={() => slide(1)} aria-label="Next"><ArrowRight size={18} /></button>
+            </div>
+          )}
+        </div>
+      </motion.div>
+    </section>
+  );
+}
+
+/** A hand-drawn arrow curling down towards the products; it draws itself in, then sways. */
+function Arrow({ flip }: { flip?: boolean }) {
+  return (
+    <motion.svg viewBox="0 0 64 48" fill="none" aria-hidden className={cx("h-6 w-8 shrink-0 text-[#A8336A] sm:h-12 sm:w-16", flip && "-scale-x-100")}
+      animate={{ y: [0, 4, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut", delay: 1.4 }}>
+      <motion.path d="M58 8 C 34 2, 12 10, 10 38" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"
+        initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 0.9, delay: 0.3, ease: "easeInOut" }} />
+      <motion.path d="M2 29 L10 40 L19 31" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"
+        initial={{ pathLength: 0, opacity: 0 }} whileInView={{ pathLength: 1, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 0.35, delay: 1.15 }} />
+    </motion.svg>
   );
 }
 
@@ -275,22 +380,67 @@ const TONES: Record<Banner["tone"], { box: string; art: string; btn: string }> =
   gold: { box: "bg-gold-light text-ink", art: "#B3125C", btn: "btn-ink" },
 };
 
+/** Which 3D products float in a banner, picked from where it leads. */
+function bannerArt(link: string, flip: boolean): ArtKind[] {
+  const l = link.toLowerCase();
+  if (/lip/.test(l)) return ["gloss", "lipstick", "liner"];
+  if (/eye|lash|mascara/.test(l)) return ["mascara", "palette", "liner"];
+  if (/face|skin|foundation/.test(l)) return ["foundation", "compact", "brush"];
+  if (/nail/.test(l)) return ["polish", "polish", "brush"];
+  if (/cheek|blush/.test(l)) return ["compact", "brush", "gloss"];
+  return flip ? ["mascara", "palette", "liner"] : ["gloss", "lipstick", "compact"];
+}
+
+/**
+ * A promo banner. With no photo, three real 3D product renders float in it at
+ * different depths; they tilt with the mouse (and sway on their own on a phone),
+ * so the card feels like a small studio set rather than a flat block.
+ */
 function BannerCard({ banner, flip }: { banner: Banner; flip: boolean }) {
   const tone = TONES[banner.tone] || TONES.pink;
+  const box = useRef<HTMLAnchorElement>(null);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const kinds = bannerArt(banner.link || "", flip);
+  const move = (e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse" || !box.current) return;
+    const r = box.current.getBoundingClientRect();
+    setTilt({ x: (e.clientX - r.left) / r.width - 0.5, y: (e.clientY - r.top) / r.height - 0.5 });
+  };
+  const layers = [
+    { kind: kinds[0], depth: 1, cls: "right-[10%] top-[8%] h-[88%] rotate-[10deg]", delay: "0s" },
+    { kind: kinds[1], depth: 0.6, cls: "right-[42%] top-[26%] h-[66%] -rotate-[12deg] hidden sm:block", delay: "-1.6s" },
+    { kind: kinds[2], depth: 1.4, cls: "right-[0%] top-[40%] h-[62%] rotate-[38deg]", delay: "-3.1s" },
+  ];
   return (
     <Reveal>
-      <Link href={banner.link || "/shop"} className={cx("group relative flex min-h-[230px] items-end overflow-hidden rounded-blob p-6 sm:min-h-[300px] sm:p-9", tone.box)}>
+      <Link ref={box} href={banner.link || "/shop"} onPointerMove={move} onPointerLeave={() => setTilt({ x: 0, y: 0 })}
+        className={cx("group relative flex min-h-[250px] items-end overflow-hidden rounded-blob p-6 sm:min-h-[320px] sm:p-9", tone.box)}
+        style={{ perspective: "900px" }}>
         {banner.image ? (
           <>
             <img src={banner.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
             <span className="absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/10 to-transparent" />
           </>
         ) : (
-          <ProductArt kind={flip ? "mascara" : "gloss"} color={tone.art}
-            className="absolute -right-2 top-1/2 h-[118%] -translate-y-1/2 rotate-[14deg] transition-transform duration-700 group-hover:rotate-[4deg] group-hover:scale-105 sm:right-6" />
+          <>
+            {/* studio light and a soft floor reflection */}
+            <span className="pointer-events-none absolute -right-10 -top-16 h-80 w-80 rounded-full bg-white/25 blur-3xl" />
+            <span className="pointer-events-none absolute bottom-6 right-[12%] h-8 w-[46%] rounded-[50%] bg-black/20 blur-xl" />
+            <span className="pointer-events-none absolute inset-y-0 right-0 w-[50%] sm:w-[46%]"
+              style={{ transformStyle: "preserve-3d", transform: `rotateY(${tilt.x * 16}deg) rotateX(${-tilt.y * 12}deg)`, transition: "transform .35s cubic-bezier(.2,.7,.2,1)" }}>
+              {layers.map((l, i) => (
+                <span key={i} className={cx("absolute", l.cls)}
+                  style={{ transform: `translate3d(${tilt.x * 26 * l.depth}px, ${tilt.y * 18 * l.depth}px, ${l.depth * 40}px)`, transition: "transform .35s cubic-bezier(.2,.7,.2,1)" }}>
+                  <span className="block h-full animate-floaty" style={{ animationDelay: l.delay, animationDuration: `${5 + i}s` }}>
+                    <ProductArt kind={l.kind} color={tone.art} className="h-full drop-shadow-[0_22px_24px_rgba(38,16,28,.35)] transition-transform duration-700 group-hover:scale-[1.06]" />
+                  </span>
+                </span>
+              ))}
+            </span>
+          </>
         )}
-        <div className={cx("relative max-w-[62%]", banner.image && "text-white")}>
-          <h3 className="text-[2rem] font-semibold leading-[0.98] sm:text-[2.9rem]">{banner.title}</h3>
+        <div className={cx("relative max-w-[52%]", banner.image && "max-w-[70%] text-white")}>
+          <h3 className="text-[1.9rem] font-semibold leading-[0.98] sm:text-[2.5rem] xl:text-[2.8rem]">{banner.title}</h3>
           {banner.text && <p className="mt-2 text-[14.5px] opacity-85">{banner.text}</p>}
           {banner.cta && <span className={cx(tone.btn, "btn-sm mt-4")}>{banner.cta}<ArrowRight size={15} /></span>}
         </div>

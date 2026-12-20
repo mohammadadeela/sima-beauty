@@ -213,6 +213,43 @@ CREATE TABLE IF NOT EXISTS settings (
 ALTER TABLE products ADD COLUMN IF NOT EXISTS is_limited BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS videos JSONB NOT NULL DEFAULT '[]';
 
+-- Subcategories (a category with a parent) and products in several categories.
+ALTER TABLE categories ADD COLUMN IF NOT EXISTS parent_id INT REFERENCES categories(id) ON DELETE CASCADE;
+CREATE TABLE IF NOT EXISTS product_categories (
+  product_id INT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  category_id INT NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+  PRIMARY KEY (product_id, category_id)
+);
+CREATE INDEX IF NOT EXISTS product_categories_cat_idx ON product_categories(category_id);
+-- every product keeps the category it had before
+INSERT INTO product_categories (product_id, category_id)
+  SELECT id, category_id FROM products WHERE category_id IS NOT NULL ON CONFLICT DO NOTHING;
+
+-- Saving bundles: several products (each in one shade) sold together at one price.
+CREATE TABLE IF NOT EXISTS bundles (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  description TEXT NOT NULL DEFAULT '',
+  image TEXT,
+  price NUMERIC(10,2) NOT NULL,
+  tag TEXT NOT NULL DEFAULT '',
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  is_featured BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order INT NOT NULL DEFAULT 0,
+  sold_count INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS bundle_items (
+  id SERIAL PRIMARY KEY,
+  bundle_id INT NOT NULL REFERENCES bundles(id) ON DELETE CASCADE,
+  shade_id INT NOT NULL REFERENCES shades(id) ON DELETE CASCADE,
+  qty INT NOT NULL DEFAULT 1,
+  sort_order INT NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS bundle_items_bundle_idx ON bundle_items(bundle_id);
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS bundle_name TEXT NOT NULL DEFAULT '';
+
 -- Bulk upload: photos waiting to become products. Kept on the server, so leaving
 -- the page (or the phone browser) never loses an upload or a paid AI answer.
 CREATE TABLE IF NOT EXISTS bulk_items (

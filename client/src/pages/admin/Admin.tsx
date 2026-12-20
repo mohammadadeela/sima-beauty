@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link, Route, Switch, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { BadgePercent, CloudUpload, ExternalLink, LayoutDashboard, LogOut, Palette, Package, Settings as Cog, ShoppingCart, Tags, Users } from "lucide-react";
+import { BadgePercent, CloudUpload, Gift, ExternalLink, LayoutDashboard, LogOut, Palette, Package, Settings as Cog, ShoppingCart, Tags, Users } from "lucide-react";
 import type { DashboardStats } from "@shared/types";
 import { Logo } from "@/components/brand/Logo";
 import { Spinner } from "@/components/ui/basics";
@@ -12,6 +12,7 @@ import Dashboard from "./Dashboard";
 import Orders from "./Orders";
 import Products from "./Products";
 import Bulk from "./Bulk";
+import Bundles from "./Bundles";
 import Catalog from "./Catalog";
 import Offers from "./Offers";
 import People from "./People";
@@ -24,6 +25,7 @@ const NAV = [
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart, badge: "pending" as const },
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/bulk", label: "Bulk upload", icon: CloudUpload },
+  { href: "/admin/bundles", label: "Saving bundles", icon: Gift },
   { href: "/admin/catalog", label: "Categories and brands", icon: Tags },
   { href: "/admin/offers", label: "Offers and codes", icon: BadgePercent },
   { href: "/admin/people", label: "Customers and reviews", icon: Users, badge: "people" as const },
@@ -98,6 +100,7 @@ export default function Admin() {
           <Route path="/admin/orders" component={Orders} />
           <Route path="/admin/products" component={Products} />
           <Route path="/admin/bulk" component={Bulk} />
+          <Route path="/admin/bundles" component={Bundles} />
           <Route path="/admin/catalog" component={Catalog} />
           <Route path="/admin/offers" component={Offers} />
           <Route path="/admin/people" component={People} />

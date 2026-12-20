@@ -41,6 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
     { title: "Eyes that speak", text: "Mascara, liner and palettes.", cta: "Shop eyes", link: "/shop?category=eyes", image: "", tone: "blush" },
   ],
   shadeMatchOn: true,
+  brandsOn: true,
   lashOn: true,
   lashTitle: "Lashes, lifted.",
   lashText: "One stroke for length, two for drama.",
@@ -73,8 +74,8 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   guestCheckout: true,
 
-  whatsapp: "970599441690",
-  phone: "+970599441690",
+  whatsapp: "",
+  phone: "",
   email: "",
   address: "",
   hours: "Saturday – Thursday, 10:00 – 20:00",
@@ -93,9 +94,9 @@ export const DEFAULT_SETTINGS: Settings = {
     "Products cannot be returned unless they have a manufacturing defect.",
     "Exchanges are accepted within one day of receiving the parcel.",
     "For hygiene reasons, a product can only be exchanged if it is unopened, unused and in its original sealed packaging.",
-    "If your product arrives damaged or defective, send us a photo on WhatsApp the same day and we will replace it.",
+    "If your product arrives damaged or defective, send us a photo on Instagram or through the Contact page the same day and we will replace it.",
   ],
-  policyNote: "For any question about your order or to request an exchange, message us on WhatsApp.",
+  policyNote: "For any question about your order or to request an exchange, message us on Instagram or through the Contact page.",
   privacyPolicy: [
     "We collect the information you give us when you place an order or create an account: your name, phone number, email and delivery address.",
     "We use it to process and deliver your orders, send order updates, and answer your questions.",
@@ -121,7 +122,7 @@ export const DEFAULT_SETTINGS: Settings = {
     { q: "Can I return a product?", a: "Products can only be returned if they have a manufacturing defect." },
     { q: "Can I exchange a product?", a: "Yes, within one day of receiving the parcel, as long as the product is unopened and sealed." },
     { q: "How can I track my order?", a: "Open the Track order page and enter your order number and phone number." },
-    { q: "How do I choose the right shade?", a: "Use the shade match on the home page, or message us on WhatsApp and we will help you pick." },
+    { q: "How do I choose the right shade?", a: "Use the shade match on the home page, or message us on Instagram and we will help you pick." },
   ],
 };
 
@@ -141,7 +142,7 @@ const settingsSchema = z.object({
   heroTitle: text(80), heroText: text(220), heroCta: text(40), heroLink: link,
   heroShades: z.array(z.object({ name: text(40), hex })).min(1).max(8),
   banners: z.array(z.object({ title: text(60), text: text(160), cta: text(40), link, image, tone: z.enum(["pink", "ink", "blush", "gold"]) })).max(4),
-  shadeMatchOn: z.boolean(), lashOn: z.boolean(), lashTitle: text(60), lashText: text(160), lashCta: text(40), lashLink: link,
+  shadeMatchOn: z.boolean(), brandsOn: z.boolean(), lashOn: z.boolean(), lashTitle: text(60), lashText: text(160), lashCta: text(40), lashLink: link,
   perks: z.array(text(120)).max(10),
   dealOn: z.boolean(), dealTitle: text(60), dealEndsAt: z.string().max(40).refine((v) => v === "" || !isNaN(Date.parse(v)), "Invalid date"),
   welcomeOn: z.boolean(), welcomeTitle: text(80), welcomeText: text(200), welcomeCode: text(24),
@@ -190,23 +191,38 @@ export async function saveSettings(input: unknown): Promise<Settings> {
 }
 
 /**
- * The shop's own WhatsApp, phone and Instagram are the defaults above. A store
- * whose settings were already saved with these fields empty would keep showing
- * nothing, so this fills the empty ones once, at start-up. A marker stops it
- * from running again: whatever the admin types or clears later stays.
+ * One-time fixes to a store that is already live, by version, each run once at
+ * start-up (a marker remembers the last one done):
+ *  v1 put the shop's Instagram in when the field was empty;
+ *  v2 takes the WhatsApp and phone numbers off the site (the owner asked), and
+ *     points the default texts that said "message us on WhatsApp" to Instagram
+ *     and the Contact page instead. Texts the admin wrote are left alone.
+ * Anything the admin types later stays as typed.
  */
 const CONTACT_MARK = "_contactDefaults";
+const TEXT_FIXES: [string, string][] = [
+  ['If your product arrives damaged or defective, send us a photo on WhatsApp the same day and we will replace it.', 'If your product arrives damaged or defective, send us a photo on Instagram or through the Contact page the same day and we will replace it.'],
+  ['For any question about your order or to request an exchange, message us on WhatsApp.', 'For any question about your order or to request an exchange, message us on Instagram or through the Contact page.'],
+  ['Use the shade match on the home page, or message us on WhatsApp and we will help you pick.', 'Use the shade match on the home page, or message us on Instagram and we will help you pick.'],
+];
 export async function applyContactDefaults(): Promise<void> {
-  const done = await pool.query("SELECT 1 FROM settings WHERE key = $1", [CONTACT_MARK]);
-  if (done.rowCount) return;
-  for (const key of ["whatsapp", "phone", "instagram"] as const) {
-    await pool.query(
-      `UPDATE settings SET value = $2::jsonb WHERE key = $1 AND value = '""'::jsonb`,
-      [key, JSON.stringify(DEFAULT_SETTINGS[key])],
-    );
+  const mark = await pool.query("SELECT value FROM settings WHERE key = $1", [CONTACT_MARK]);
+  const done: string = mark.rows[0]?.value || "";
+  if (done === "v2") return;
+  if (!done) {
+    await pool.query(`UPDATE settings SET value = $2::jsonb WHERE key = $1 AND value = '""'::jsonb`, ["instagram", JSON.stringify(DEFAULT_SETTINGS.instagram)]);
+  }
+  await pool.query(`UPDATE settings SET value = '""'::jsonb WHERE key IN ('whatsapp', 'phone')`);
+  const fix = (v: string) => TEXT_FIXES.find(([from]) => from === v)?.[1] ?? v;
+  const rows = await pool.query("SELECT key, value FROM settings WHERE key IN ('exchangePolicy', 'policyNote', 'faqs')");
+  for (const { key, value } of rows.rows) {
+    const next = key === "policyNote" ? fix(value)
+      : key === "faqs" ? (Array.isArray(value) ? value.map((f: any) => ({ ...f, a: fix(f?.a) })) : value)
+      : Array.isArray(value) ? value.map(fix) : value;
+    await pool.query("UPDATE settings SET value = $2::jsonb WHERE key = $1", [key, JSON.stringify(next)]);
   }
   await pool.query(
-    `INSERT INTO settings (key, value) VALUES ($1, '"v1"'::jsonb) ON CONFLICT (key) DO NOTHING`,
+    `INSERT INTO settings (key, value) VALUES ($1, '"v2"'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
     [CONTACT_MARK],
   );
   cache = null;

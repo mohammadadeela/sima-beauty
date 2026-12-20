@@ -28,6 +28,7 @@ export default {
         shimmer: { to: { backgroundPosition: "200% 0" } },
         pop: { "0%": { transform: "scale(.6)", opacity: "0" }, "60%": { transform: "scale(1.12)" }, "100%": { transform: "scale(1)", opacity: "1" } },
         spinSlow: { to: { transform: "rotate(360deg)" } },
+        drift: { "0%,100%": { transform: "translate(0,0) scale(1)" }, "50%": { transform: "translate(40px,-24px) scale(1.15)" } },
       },
       animation: {
         marquee: "marquee var(--marquee-speed, 30s) linear infinite",

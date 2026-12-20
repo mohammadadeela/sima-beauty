@@ -19,6 +19,9 @@ export default function Catalog() {
   const { data: brands = [] } = useQuery<Brand[]>({ queryKey: ["/api/admin/brands"] });
   const [cat, setCat] = useState<CatDraft | null>(null);
   const [brand, setBrand] = useState<BrandDraft | null>(null);
+  // main categories, each followed by its subcategories
+  const mains = categories.filter((c) => !c.parentId);
+  const ordered = mains.flatMap((m) => [m, ...categories.filter((c) => c.parentId === m.id)]);
 
   const saveCat = async () => {
     if (!cat) return;
@@ -35,15 +38,21 @@ export default function Catalog() {
     <>
       <PageHead title={t("Categories and brands")} hint={t("These fill the menu, the home page tiles and the shop filters.")} />
       <div className="grid gap-5 xl:grid-cols-2">
-        <Card title={t("Categories")} action={<button onClick={() => setCat({ name: "", image: null, color: TILE_COLORS[0], art: "lipstick", sortOrder: categories.length, isActive: true })} className="btn-pink btn-sm"><Plus size={15} />{t("Add category")}</button>}>
+        <Card title={t("Categories")} action={<button onClick={() => setCat({ name: "", image: null, color: TILE_COLORS[0], art: "lipstick", sortOrder: mains.length, isActive: true, parentId: null })} className="btn-pink btn-sm"><Plus size={15} />{t("Add category")}</button>}>
           <ul className="grid gap-2">
-            {categories.map((c) => (
-              <li key={c.id} className="flex items-center gap-3 rounded-2xl bg-blush-soft/60 p-2">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl" style={{ background: c.color }}>
+            {ordered.map((c) => (
+              <li key={c.id} className={cx("flex items-center gap-3 rounded-2xl p-2", c.parentId ? "ms-8 bg-white ring-1 ring-ink/[.06]" : "bg-blush-soft/60")}>
+                <span className={cx("flex shrink-0 items-center justify-center overflow-hidden rounded-xl", c.parentId ? "h-10 w-10" : "h-14 w-14")} style={{ background: c.color }}>
                   {c.image ? <img src={c.image} alt="" className="h-full w-full object-cover" /> : <ProductArt kind={c.art} className="h-12" />}
                 </span>
                 <span className="min-w-0 flex-1"><span className="block font-semibold">{c.name}</span><span className="text-[12.5px] text-ink-mute">{t.n(c.productCount ?? 0, "{n} product", "{n} products")}</span></span>
                 {!c.isActive && <Badge tone="grey">{t("Hidden")}</Badge>}
+                {!c.parentId && (
+                  <button onClick={() => setCat({ name: "", image: null, color: c.color, art: c.art, sortOrder: categories.filter((x) => x.parentId === c.id).length, isActive: true, parentId: c.id })}
+                    className="flex h-9 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-semibold text-pink hover:bg-white" title={t("Add subcategory")}>
+                    <Plus size={14} /><span className="hidden sm:inline">{t("Subcategory")}</span>
+                  </button>
+                )}
                 <IconBtn label={t("Edit")} onClick={() => setCat(c)}><Pencil size={16} /></IconBtn>
                 <IconBtn label={t("Delete")} danger onClick={() => confirmDelete(t("the category \"{name}\"", { name: c.name })) && run(() => api(`/api/admin/categories/${c.id}`, { method: "DELETE" }), "Category deleted")}><Trash2 size={16} /></IconBtn>
               </li>
@@ -52,13 +61,21 @@ export default function Catalog() {
         </Card>
 
         <Card title={t("Brands")} action={<button onClick={() => setBrand({ name: "", logo: null, description: "", isFeatured: true, sortOrder: brands.length, isActive: true })} className="btn-pink btn-sm"><Plus size={15} />{t("Add brand")}</button>}>
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-white px-3 py-2.5 ring-1 ring-ink/[.06]">
+            <span className="me-auto text-[13px] text-ink-soft">{t("On the home page: {n} of {total}", { n: brands.filter((b) => b.isFeatured).length, total: brands.length })}</span>
+            <button onClick={() => run(() => api("/api/admin/brands/featured", { body: { on: true } }), "All brands are on the home page")} className="chip bg-white">{t("Show all")}</button>
+            <button onClick={() => run(() => api("/api/admin/brands/featured", { body: { on: false } }), "No brands on the home page")} className="chip bg-white">{t("Hide all")}</button>
+          </div>
           <ul className="grid gap-2">
             {brands.map((b) => (
               <li key={b.id} className="flex items-center gap-3 rounded-2xl bg-blush-soft/60 p-2 ps-4">
                 {b.logo && <img src={b.logo} alt="" className="h-9 w-14 object-contain" />}
                 <span className="min-w-0 flex-1"><span className="block font-semibold">{b.name}</span><span className="text-[12.5px] text-ink-mute">{t.n(b.productCount ?? 0, "{n} product", "{n} products")}</span></span>
-                {b.isFeatured && <Badge>{t("On home page")}</Badge>}
                 {!b.isActive && <Badge tone="grey">{t("Hidden")}</Badge>}
+                <label className="flex items-center gap-2 text-[12.5px] font-semibold text-ink-soft">
+                  <span className="hidden sm:inline">{t("Home page")}</span>
+                  <Toggle on={b.isFeatured} onChange={(v) => run(() => api(`/api/admin/brands/${b.id}`, { method: "PATCH", body: { isFeatured: v } }), v ? "Shown on the home page" : "Hidden from the home page")} />
+                </label>
                 <IconBtn label={t("Edit")} onClick={() => setBrand(b)}><Pencil size={16} /></IconBtn>
                 <IconBtn label={t("Delete")} danger onClick={() => confirmDelete(t("the brand \"{name}\"", { name: b.name })) && run(() => api(`/api/admin/brands/${b.id}`, { method: "DELETE" }), "Brand deleted")}><Trash2 size={16} /></IconBtn>
               </li>
@@ -70,8 +87,15 @@ export default function Catalog() {
       <Modal open={!!cat} onClose={() => setCat(null)}>
         {cat && (
           <div className="grid gap-4 p-6 sm:p-7">
-            <h2 className="text-2xl font-semibold">{cat.id ? t("Edit category") : t("Add category")}</h2>
-            <Field label={t("Name")}><input className="field" value={cat.name} onChange={(e) => setCat({ ...cat, name: e.target.value })} placeholder="Lips" autoFocus /></Field>
+            <h2 className="text-2xl font-semibold">{cat.id ? (cat.parentId ? t("Edit subcategory") : t("Edit category")) : (cat.parentId ? t("Add subcategory") : t("Add category"))}</h2>
+            <Field label={t("Name")}><input className="field" value={cat.name} onChange={(e) => setCat({ ...cat, name: e.target.value })} placeholder={cat.parentId ? "Lipstick" : "Lips"} autoFocus /></Field>
+            <Field label={t("Sits under")} hint={t("Leave as a main category, or put it under one to make it a subcategory.")}>
+              <select className="field" value={cat.parentId ?? ""} onChange={(e) => setCat({ ...cat, parentId: e.target.value ? Number(e.target.value) : null })}
+                disabled={!!cat.id && categories.some((x) => x.parentId === cat.id)}>
+                <option value="">{t("Main category")}</option>
+                {mains.filter((m) => m.id !== cat.id).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              </select>
+            </Field>
             <div>
               <span className="label">{t("Tile colour")}</span>
               <div className="flex flex-wrap items-center gap-2">

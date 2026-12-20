@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useSearch } from "wouter";
 import { motion } from "framer-motion";
 import { BadgeCheck, Banknote, Check, ChevronRight, RefreshCw, ShoppingBag, Truck } from "lucide-react";
-import type { Product, Review } from "@shared/types";
+import type { Bundle, Product, Review } from "@shared/types";
+import { BundleCard } from "@/components/product/BundleCard";
 import { ProductVisual, Rail, WishButton } from "@/components/product/ProductCard";
 import { Accordion, Empty, Qty, Rating, Spinner } from "@/components/ui/basics";
 import { usePageTitle } from "@/components/layout/StoreLayout";
@@ -35,10 +36,10 @@ export default function ProductPage() {
       </div>
     );
   }
-  return <Details key={data.product.id} product={data.product} reviews={data.reviews} related={data.related} />;
+  return <Details key={data.product.id} product={data.product} reviews={data.reviews} related={data.related} bundles={data.bundles || []} />;
 }
 
-function Details({ product, reviews, related }: { product: Product; reviews: Review[]; related: Product[] }) {
+function Details({ product, reviews, related, bundles }: { product: Product; reviews: Review[]; related: Product[]; bundles: Bundle[] }) {
   const settings = useSettings();
   const cur = settings?.currency || "₪";
   const wantedShade = Number(new URLSearchParams(useSearch()).get("shade"));
@@ -145,7 +146,7 @@ function Details({ product, reviews, related }: { product: Product; reviews: Rev
           </p>
 
           {product.isLimited && (
-            <div className="mt-5 flex items-center gap-3 rounded-2xl bg-[linear-gradient(110deg,#FBF0DC,#FFF9EF)] px-4 py-3 ring-1 ring-gold/30">
+            <div className="mt-5 flex items-center gap-3 rounded-2xl bg-[linear-gradient(110deg,#FCE1ED,#FFF3F8)] px-4 py-3 ring-1 ring-[#A8336A]/15">
               <span className="tag-limited shrink-0">Limited edition</span>
               <p className="text-[13.5px] leading-snug text-ink-soft">A limited run. Once it sells out, it won't be back.</p>
             </div>
@@ -197,6 +198,18 @@ function Details({ product, reviews, related }: { product: Product; reviews: Rev
           </div>
         </div>
       </div>
+
+      {bundles.length > 0 && (
+        <section className="wrap mt-14">
+          <div className="rounded-blob bg-[linear-gradient(165deg,#FAD3E4_0%,#FCE4EE_60%,#FFF1F7_100%)] p-4 sm:p-7">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.3em] text-[#A8336A]">Pay less for more</p>
+            <h2 className="mt-1.5 text-[1.9rem] font-semibold leading-none sm:text-[2.4rem]">Get it in a bundle</h2>
+            <div className="no-scrollbar -mx-4 mt-5 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:px-0 lg:grid-cols-3">
+              {bundles.slice(0, 3).map((b) => <div key={b.id} className="w-[80%] shrink-0 snap-start sm:w-auto"><BundleCard bundle={b} /></div>)}
+            </div>
+          </div>
+        </section>
+      )}
 
       <Reviews product={product} reviews={reviews} />
 

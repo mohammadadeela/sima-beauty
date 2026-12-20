@@ -42,11 +42,19 @@ async function pump() {
       try {
         const [brands, categories] = await Promise.all([
           q<{ name: string }>("SELECT name FROM brands WHERE is_active ORDER BY name"),
-          q<{ name: string }>("SELECT name FROM categories WHERE is_active ORDER BY sort_order"),
+          q<{ id: number; name: string; parentId: number | null }>("SELECT id, name, parent_id FROM categories WHERE is_active ORDER BY sort_order, id"),
         ]);
-        const ai = await fillFromPhotos(item.images, brands.map((b) => b.name), categories.map((c) => c.name));
-        // whatever the admin already typed (price, stock...) stays; the AI fills the rest
-        const data = { ...ai, ...pickTyped(item.data) };
+        const pathOf = (c: { name: string; parentId: number | null }) => {
+          const parent = c.parentId ? categories.find((x) => x.id === c.parentId) : null;
+          return parent ? `${parent.name} > ${c.name}` : c.name;
+        };
+        const { categoryNames = [], ...ai } = await fillFromPhotos(item.images, brands.map((b) => b.name), categories.map(pathOf));
+        const norm = (v: string) => v.toLowerCase().replace(/\s*>\s*/g, ">").trim();
+        const categoryIds = [...new Set(categoryNames.map((n) =>
+          (categories.find((c) => norm(pathOf(c)) === norm(n)) || categories.find((c) => norm(c.name) === norm(n.split(">").pop() || "")))?.id,
+        ).filter((x): x is number => !!x))];
+        // whatever the admin already typed (price, stock, categories...) stays; the AI fills the rest
+        const data = { ...ai, categoryIds, ...pickTyped(item.data) };
         await pool.query("UPDATE bulk_items SET status = 'filled', data = $2::jsonb, error = '' WHERE id = $1", [id, JSON.stringify(data)]);
         durations.push((Date.now() - started) / 1000);
         if (durations.length > 20) durations.shift();
@@ -71,6 +79,7 @@ function pickTyped(data: Partial<BulkData>): Partial<BulkData> {
   if (data.price != null) out.price = data.price;
   if (data.salePrice != null) out.salePrice = data.salePrice;
   if (data.stock != null) out.stock = data.stock;
+  if (data.categoryIds?.length) out.categoryIds = data.categoryIds;
   return out;
 }
 
@@ -120,7 +129,7 @@ bulk.post("/:id/split", async (req, res) => {
 });
 
 const dataSchema = z.object({
-  name: z.string().max(140), brand: z.string().max(60), category: z.string().max(60),
+  name: z.string().max(140), brand: z.string().max(60), category: z.string().max(60), categoryIds: z.array(z.number().int()).max(40),
   description: z.string().max(4000), howToUse: z.string().max(4000), ingredients: z.string().max(6000), finish: z.string().max(40),
   price: z.number().min(0).max(100000).nullable(), salePrice: z.number().min(0).max(100000).nullable(), stock: z.number().int().min(0).max(100000),
   shades: z.array(z.object({ name: z.string().max(60), hex: z.string().max(7), family: z.string().max(20), stock: z.number().int().min(0).max(100000) })).max(80),
@@ -174,7 +183,7 @@ bulk.post("/ai/stop", async (_req, res) => {
 bulk.post("/publish", async (req, res) => {
   const { ids: list } = ids.parse(req.body);
   const rows = await q<BulkItem>("SELECT * FROM bulk_items WHERE id = ANY($1::int[]) AND status NOT IN ('queued', 'working') ORDER BY id", [list]);
-  const categories = await q<{ id: number; name: string; art: ArtKind }>("SELECT id, name, art FROM categories");
+  const categories = await q<{ id: number; name: string; art: ArtKind; parentId: number | null }>("SELECT id, name, art, parent_id FROM categories");
   let published = 0;
   const failed: { id: number; message: string }[] = [];
   for (const item of rows) {
@@ -183,10 +192,14 @@ bulk.post("/publish", async (req, res) => {
     if (!(Number(d.price) > 0)) { failed.push({ id: item.id, message: "Set a price." }); continue; }
     try {
       const brandId = await brandFor(d.brand || "");
-      const cat = categories.find((c) => c.name.toLowerCase() === (d.category || "").trim().toLowerCase());
+      const byName = categories.find((c) => c.name.toLowerCase() === (d.category || "").trim().toLowerCase());
+      const categoryIds = (d.categoryIds || []).filter((id) => categories.some((c) => c.id === id));
+      if (!categoryIds.length && byName) categoryIds.push(byName.id);
+      const first = categories.find((c) => c.id === categoryIds[0]);
+      const cat = first?.parentId ? categories.find((c) => c.id === first.parentId) : first;
       const shades = (d.shades || []).filter((s) => s.name.trim());
       await saveProduct(null, {
-        name: d.name.trim(), brandId, categoryId: cat?.id ?? null,
+        name: d.name.trim(), brandId, categoryId: cat?.id ?? null, categoryIds,
         description: d.description || "", howToUse: d.howToUse || "", ingredients: d.ingredients || "",
         price: Number(d.price), salePrice: d.salePrice && d.salePrice < Number(d.price) ? d.salePrice : null,
         images: item.images, videos: [], art: cat?.art || "lipstick", finish: d.finish || "",

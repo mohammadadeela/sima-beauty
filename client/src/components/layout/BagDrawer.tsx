@@ -28,8 +28,8 @@ export function Rewards({ quote, settings, compact }: { quote: Quote; settings: 
   }
   if (settings.bundleOn && settings.bundleQty > 1) {
     rows.push({
-      icon: Layers, done: quote.toBundle === 0, progress: quote.itemCount / settings.bundleQty,
-      text: quote.toBundle === 0 ? `${settings.bundlePercent}% bundle discount applied` : `Add ${quote.toBundle} more ${quote.toBundle === 1 ? "item" : "items"} to save ${settings.bundlePercent}%`,
+      icon: Layers, done: quote.toBundle === 0, progress: (settings.bundleQty - quote.toBundle) / settings.bundleQty,
+      text: quote.toBundle === 0 ? `${settings.bundlePercent}% multi-buy discount applied` : `Add ${quote.toBundle} more ${quote.toBundle === 1 ? "item" : "items"} to save ${settings.bundlePercent}%`,
     });
   }
   if (!rows.length) return null;
@@ -53,9 +53,33 @@ export function Rewards({ quote, settings, compact }: { quote: Quote; settings: 
 export function BagLines({ quote, currency }: { quote: Quote; currency: string }) {
   const setQty = useBag((s) => s.setQty);
   const remove = useBag((s) => s.remove);
+  const setBundleQty = useBag((s) => s.setBundleQty);
   return (
     <ul className="divide-y divide-ink/10">
       <AnimatePresence initial={false}>
+        {(quote.bundles || []).map((b) => (
+          <motion.li key={`b${b.bundleId}`} layout initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, height: 0 }} className="flex gap-3.5 py-4">
+            <Link href={`/bundle/${b.slug}`} className="grid h-[92px] w-[76px] shrink-0 grid-cols-2 gap-0.5 overflow-hidden rounded-2xl bg-blush-soft p-0.5">
+              {b.image ? <img src={b.image} alt="" className="col-span-2 row-span-2 h-full w-full rounded-[0.9rem] object-cover" />
+                : b.items.slice(0, 4).map((it, i) => <ProductVisual key={i} image={it.image} art={it.art} className={cx("h-full w-full rounded-[0.7rem]", b.items.length === 1 && "col-span-2 row-span-2")} />)}
+            </Link>
+            <div className="flex min-w-0 flex-1 flex-col">
+              <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#A8336A]">Bundle · {b.items.length} pieces</p>
+              <Link href={`/bundle/${b.slug}`} className="truncate text-[14.5px] font-medium">{b.name}</Link>
+              <p className="mt-0.5 line-clamp-1 text-[12.5px] text-ink-mute">{b.items.map((i) => i.name).join(" + ")}</p>
+              <div className="mt-auto flex items-center justify-between pt-1.5">
+                <Qty small value={b.qty} max={Math.max(1, Math.min(b.available, 10))} onChange={(n) => setBundleQty(b.bundleId, n)} />
+                <p className="price text-[15px]">
+                  {money(b.price * b.qty, currency)}
+                  {b.value > b.price && <s className="ml-1.5 text-[12px] font-normal text-ink-mute">{money(b.value * b.qty, currency)}</s>}
+                </p>
+              </div>
+            </div>
+            <button onClick={() => setBundleQty(b.bundleId, 0)} className="flex h-8 w-8 shrink-0 items-center justify-center self-start rounded-full text-ink-mute hover:bg-blush hover:text-pink" aria-label={`Remove ${b.name}`}>
+              <Trash2 size={15} />
+            </button>
+          </motion.li>
+        ))}
         {quote.lines.map((l) => (
           <motion.li key={l.shadeId} layout initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, height: 0 }} className="flex gap-3.5 py-4">
             <Link href={`/product/${l.slug}?shade=${l.shadeId}`}>
@@ -93,8 +117,10 @@ export function BagDrawer() {
   const settings = useSettings();
   const { data: quote, isPlaceholderData, isError, refetch } = useQuote();
   const lines = useBag((s) => s.lines);
+  const bagBundles = useBag((s) => s.bundles) || [];
   const add = useBag((s) => s.add);
   const setQty = useBag((s) => s.setQty);
+  const setBundleQty = useBag((s) => s.setBundleQty);
   const [location] = useLocation();
   const picks = useProducts({ featured: true, limit: 12 }, open);
   useEffect(() => setBag(false), [location, setBag]);
@@ -106,6 +132,11 @@ export function BagDrawer() {
       const real = quote.lines.find((l) => l.shadeId === line.shadeId);
       if (!real) setQty(line.shadeId, 0);
       else if (real.qty !== line.qty) setQty(line.shadeId, real.qty);
+    }
+    for (const line of bagBundles) {
+      const real = (quote.bundles || []).find((b) => b.bundleId === line.bundleId);
+      if (!real) setBundleQty(line.bundleId, 0);
+      else if (real.qty !== line.qty) setBundleQty(line.bundleId, real.qty);
     }
   }, [quote, isPlaceholderData]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -119,7 +150,7 @@ export function BagDrawer() {
         <div className="p-5 text-center text-[15px] text-ink-soft">
           {isError ? <>We couldn't load your bag. <button onClick={() => refetch()} className="font-semibold text-pink underline">Try again</button></> : "Loading your bag…"}
         </div>
-      ) : !quote.lines.length ? (
+      ) : !quote.lines.length && !quote.bundles?.length ? (
         <div className="p-5">
           <Empty title="Your bag is empty" text="Find a shade you love and it will show up here.">
             <Link href="/shop" className="btn-pink">Start shopping</Link>
@@ -153,7 +184,7 @@ export function BagDrawer() {
           </div>
           <footer className="shrink-0 border-t border-ink/10 bg-white px-5 pb-5 pt-4">
             {quote.bundleDiscount > 0 && (
-              <p className="mb-1 flex justify-between text-[14px] text-pink-deep"><span>Bundle discount</span><span className="price">−{money(quote.bundleDiscount, cur)}</span></p>
+              <p className="mb-1 flex justify-between text-[14px] text-pink-deep"><span>Multi-buy discount</span><span className="price">−{money(quote.bundleDiscount, cur)}</span></p>
             )}
             <p className="flex items-baseline justify-between">
               <span className="text-[15px] font-medium">Subtotal</span>

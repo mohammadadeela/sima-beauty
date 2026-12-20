@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { SlidersHorizontal, X } from "lucide-react";
-import { SHADE_FAMILIES } from "@shared/types";
+import { SHADE_FAMILIES, SHADE_FAMILY_HEX, type ShadeFamily } from "@shared/types";
 import { ProductGrid } from "@/components/product/ProductCard";
 import { Drawer, Empty } from "@/components/ui/basics";
 import { usePageTitle } from "@/components/layout/StoreLayout";
 import { cx } from "@/lib/format";
 import { useBootstrap, useProducts } from "@/lib/queries";
 
-const FAMILY_HEX: Record<string, string> = { nude: "#C98B7B", pink: "#EC5C93", red: "#C2183F", berry: "#6E1238", coral: "#F0624D", brown: "#8A5346" };
 const SORTS = [["popular", "Most popular"], ["new", "Newest"], ["price-asc", "Price: low to high"], ["price-desc", "Price: high to low"]];
 const PRICES = [["", "Any price"], ["30", "Under 30"], ["50", "Under 50"], ["80", "Under 80"]];
 
@@ -21,6 +20,8 @@ export default function Shop() {
   const get = (k: string) => params.get(k) || "";
 
   const category = data?.categories.find((c) => c.slug === get("category"));
+  const mainCat = category?.parentId ? data?.categories.find((c) => c.id === category.parentId) : category;
+  const subs = mainCat ? (data?.categories || []).filter((c) => c.parentId === mainCat.id) : [];
   const brand = data?.brands.find((b) => b.slug === get("brand"));
   const title = get("q") ? `Results for "${get("q")}"` : brand && category ? `${brand.name} ${category.name}` : brand?.name || category?.name || (get("limited") ? "Limited edition" : get("sale") ? "On sale" : get("new") ? "Just landed" : "All makeup");
   usePageTitle(title);
@@ -39,6 +40,8 @@ export default function Shop() {
   const activeCount = ["brand", "family", "sale", "new", "limited", "max"].filter((k) => get(k)).length;
   const cur = data?.settings.currency || "₪";
   // a brand with nothing on the shelf yet would only lead to an empty page
+  // only the colour families that some product on the shelf actually has, in a fixed order
+  const families = SHADE_FAMILIES.filter((f) => data?.shadeFamilies?.includes(f) || get("family") === f) as ShadeFamily[];
   const brandsWithProducts = (data?.brands || []).filter((b) => Number(b.productCount) > 0 || b.slug === get("brand"));
 
   const filters = (
@@ -53,16 +56,16 @@ export default function Shop() {
           ))}
         </div>
       </FilterGroup>}
-      <FilterGroup title="Shade">
+      {families.length > 0 && <FilterGroup title="Shade">
         <div className="flex flex-wrap gap-2.5">
-          {SHADE_FAMILIES.map((f) => (
+          {families.map((f) => (
             <button key={f} onClick={() => set("family", get("family") === f ? "" : f)} aria-pressed={get("family") === f} className="flex flex-col items-center gap-1">
-              <span className={cx("h-9 w-9 rounded-full border border-black/10 transition", get("family") === f ? "ring-2 ring-ink ring-offset-2 ring-offset-milk" : "hover:scale-110")} style={{ background: FAMILY_HEX[f] }} />
+              <span className={cx("h-9 w-9 rounded-full border border-black/10 transition", get("family") === f ? "ring-2 ring-ink ring-offset-2 ring-offset-milk" : "hover:scale-110")} style={{ background: SHADE_FAMILY_HEX[f] }} />
               <span className="text-[11.5px] capitalize text-ink-soft">{f}</span>
             </button>
           ))}
         </div>
-      </FilterGroup>
+      </FilterGroup>}
       <FilterGroup title="Price">
         <div className="flex flex-wrap gap-2">
           {PRICES.map(([v, label]) => (
@@ -88,10 +91,18 @@ export default function Shop() {
           {brand?.description && <p className="mt-3 max-w-xl text-[15px] text-ink-soft">{brand.description}</p>}
           <div className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             <button onClick={() => set("category", "")} className={cx("chip", !get("category") && "chip-on")}>All</button>
-            {data?.categories.map((c) => (
-              <button key={c.id} onClick={() => set("category", c.slug)} className={cx("chip", get("category") === c.slug && "chip-on")}>{c.name}</button>
+            {data?.categories.filter((c) => !c.parentId).map((c) => (
+              <button key={c.id} onClick={() => set("category", c.slug)} className={cx("chip", mainCat?.id === c.id && "chip-on")}>{c.name}</button>
             ))}
           </div>
+          {subs.length > 0 && mainCat && (
+            <div className="no-scrollbar -mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+              <button onClick={() => set("category", mainCat.slug)} className={cx("h-8 shrink-0 rounded-full px-3.5 text-[13px] font-medium transition", category?.id === mainCat.id ? "bg-pink text-white" : "bg-white text-ink-soft hover:text-pink")}>All {mainCat.name}</button>
+              {subs.map((c) => (
+                <button key={c.id} onClick={() => set("category", c.slug)} className={cx("h-8 shrink-0 rounded-full px-3.5 text-[13px] font-medium transition", get("category") === c.slug ? "bg-pink text-white" : "bg-white text-ink-soft hover:text-pink")}>{c.name}</button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -114,7 +125,11 @@ export default function Shop() {
             </div>
           </div>
           {products && !products.length ? (
-            activeCount > 0 || get("q") ? (
+            brand && activeCount === 1 && !get("q") ? (
+              <Empty title={`${brand.name} is coming soon`} text="New pieces from this brand are on their way. Meanwhile, see everything we have.">
+                <Link href="/shop" className="btn-pink">Shop all makeup</Link>
+              </Empty>
+            ) : activeCount > 0 || get("q") ? (
               <Empty title="Nothing matches those filters" text="Remove a filter or browse everything we have.">
                 <Link href="/shop" className="btn-pink">Show all makeup</Link>
               </Empty>

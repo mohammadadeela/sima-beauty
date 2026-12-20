@@ -4,7 +4,8 @@ import { ProductGrid } from "@/components/product/ProductCard";
 import { Empty, Reveal, useCountdown } from "@/components/ui/basics";
 import { usePageTitle } from "@/components/layout/StoreLayout";
 import { money } from "@/lib/format";
-import { useBootstrap, useProducts } from "@/lib/queries";
+import { useBootstrap, useBundles, useProducts } from "@/lib/queries";
+import { BundleCard } from "@/components/product/BundleCard";
 import { usePrefs } from "@/lib/store";
 
 export function Wishlist() {
@@ -27,8 +28,8 @@ export function Wishlist() {
 export function Brands() {
   usePageTitle("Brands");
   const { data } = useBootstrap();
-  // only brands with something on the shelf: an empty brand page is a dead end
-  const brands = (data?.brands || []).filter((b) => Number(b.productCount) > 0);
+  // brands with products first; the rest are shown as coming soon
+  const brands = [...(data?.brands || [])].sort((a, b) => Number(Number(b.productCount) > 0) - Number(Number(a.productCount) > 0));
   return (
     <div className="wrap py-10 sm:py-14">
       <h1 className="text-[2.6rem] font-semibold leading-none sm:text-[3.6rem]">Brands</h1>
@@ -41,7 +42,7 @@ export function Brands() {
           <Reveal key={b.id} delay={(i % 4) * 0.05}>
             <Link href={`/shop?brand=${b.slug}`} className="group flex h-36 flex-col items-center justify-center rounded-blob bg-white px-4 text-center shadow-soft transition-colors duration-300 hover:bg-pink sm:h-44">
               {b.logo ? <img src={b.logo} alt={b.name} className="max-h-14 max-w-[70%] object-contain" /> : <span className="font-display text-2xl font-semibold italic transition-colors group-hover:text-white sm:text-3xl">{b.name}</span>}
-              <span className="mt-2 text-[13px] text-ink-mute transition-colors group-hover:text-white/80">{b.productCount} {Number(b.productCount) === 1 ? "product" : "products"}</span>
+              <span className="mt-2 text-[13px] text-ink-mute transition-colors group-hover:text-white/80">{Number(b.productCount) > 0 ? `${b.productCount} ${Number(b.productCount) === 1 ? "product" : "products"}` : "Coming soon"}</span>
             </Link>
           </Reveal>
         ))}
@@ -55,6 +56,7 @@ export function Offers() {
   const { data } = useBootstrap();
   const s = data?.settings;
   const sale = useProducts({ sale: true, sort: "popular" });
+  const bundles = useBundles();
   const left = useCountdown(s?.dealOn ? s.dealEndsAt : undefined);
   if (!s) return null;
   const cur = s.currency;

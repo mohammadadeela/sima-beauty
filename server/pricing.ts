@@ -1,5 +1,6 @@
-import type { CartLine, DiscountCode, Quote, Settings } from "@shared/types";
+import type { BundleLine, CartLine, DiscountCode, Quote, Settings } from "@shared/types";
 import { q, one } from "./db";
+import { loadBundles } from "./bundles";
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -11,7 +12,7 @@ type Runner = Parameters<typeof q>[2];
  * price and gets charged another.
  */
 export async function buildQuote(
-  input: { lines: CartLine[]; code?: string; zoneId?: string },
+  input: { lines: CartLine[]; bundles?: BundleLine[]; code?: string; zoneId?: string },
   settings: Settings,
   runner?: Runner,
   lock = false,
@@ -56,18 +57,53 @@ export async function buildQuote(
     });
   }
 
-  const itemCount = lines.reduce((n, l) => n + l.qty, 0);
-  const subtotal = round(lines.reduce((n, l) => n + l.price * l.qty, 0));
+  // Saving bundles: they use the stock that single pieces did not already take.
+  const wantedBundles = new Map<number, number>();
+  for (const b of input.bundles || []) {
+    const id = Number(b.bundleId), qty = Math.floor(Number(b.qty));
+    if (Number.isInteger(id) && qty > 0) wantedBundles.set(id, Math.min((wantedBundles.get(id) || 0) + qty, 10));
+  }
+  const bundles: Quote["bundles"] = [];
+  if (wantedBundles.size) {
+    const found = await loadBundles("WHERE bu.is_active AND bu.id = ANY($1::int[])", [[...wantedBundles.keys()]]);
+    if (lock) {
+      const shadeIds = found.flatMap((b) => b.items.map((i) => i.shadeId));
+      const locked = shadeIds.length ? await q<{ id: number; stock: number }>("SELECT id, stock FROM shades WHERE id = ANY($1::int[]) ORDER BY id FOR UPDATE", [shadeIds], runner) : [];
+      for (const b of found) for (const i of b.items) i.stock = Number(locked.find((r) => r.id === i.shadeId)?.stock ?? 0);
+    }
+    const used = new Map<number, number>();
+    for (const l of lines) used.set(l.shadeId, (used.get(l.shadeId) || 0) + l.qty);
+    removed += wantedBundles.size - found.length;
+    for (const b of found) {
+      const asked = wantedBundles.get(b.id) || 0;
+      const fits = b.items.every((i) => i.active) && b.items.length > 0
+        ? Math.min(...b.items.map((i) => Math.floor((i.stock - (used.get(i.shadeId) || 0)) / Math.max(1, i.qty)))) : 0;
+      const qty = Math.max(0, Math.min(asked, fits));
+      if (qty < asked) removed++;
+      if (qty <= 0) continue;
+      for (const i of b.items) used.set(i.shadeId, (used.get(i.shadeId) || 0) + i.qty * qty);
+      bundles.push({
+        bundleId: b.id, slug: b.slug, name: b.name, image: b.image || "", price: b.price, value: b.value, qty, available: Math.max(0, fits),
+        items: b.items.map((i) => ({ name: i.name, brandName: i.brandName, shadeName: i.hasShades ? i.shadeName : "", image: i.image, art: i.art, qty: i.qty })),
+      });
+    }
+  }
 
-  // "Buy any N, save X%"
+  const pieces = lines.reduce((n, l) => n + l.qty, 0);
+  const itemCount = pieces + bundles.reduce((n, b) => n + b.qty, 0);
+  const piecesTotal = round(lines.reduce((n, l) => n + l.price * l.qty, 0));
+  const subtotal = round(piecesTotal + bundles.reduce((n, b) => n + b.price * b.qty, 0));
+
+  // "Buy any N, save X%": on single pieces only (a bundle already has its saving)
   const bundleActive = settings.bundleOn && settings.bundleQty > 1 && settings.bundlePercent > 0;
-  const bundleDiscount = bundleActive && itemCount >= settings.bundleQty ? round(subtotal * settings.bundlePercent / 100) : 0;
-  const toBundle = bundleActive && itemCount > 0 ? Math.max(settings.bundleQty - itemCount, 0) : 0;
+  const bundleDiscount = bundleActive && pieces >= settings.bundleQty ? round(piecesTotal * settings.bundlePercent / 100) : 0;
+  const toBundle = bundleActive && pieces > 0 ? Math.max(settings.bundleQty - pieces, 0) : 0;
 
   // Discount code
   let codeDiscount = 0, discountCode = "", codeError = "";
   const rawCode = (input.code || "").trim().toUpperCase();
-  if (rawCode && lines.length) {
+  const anything = lines.length > 0 || bundles.length > 0;
+  if (rawCode && anything) {
     const code = await one<DiscountCode>("SELECT * FROM discount_codes WHERE UPPER(code) = $1", [rawCode], runner);
     const base = subtotal - bundleDiscount;
     if (!code || !code.isActive) codeError = "This code is not valid.";
@@ -85,17 +121,17 @@ export async function buildQuote(
   // Delivery
   const zone = settings.zones.find((z) => z.id === input.zoneId);
   const freeActive = settings.freeShippingOn && settings.freeShippingOver > 0;
-  const freeShipping = freeActive && lines.length > 0 && afterDiscounts >= settings.freeShippingOver;
-  const toFreeShipping = freeActive && lines.length ? Math.max(round(settings.freeShippingOver - afterDiscounts), 0) : 0;
+  const freeShipping = freeActive && anything && afterDiscounts >= settings.freeShippingOver;
+  const toFreeShipping = freeActive && anything ? Math.max(round(settings.freeShippingOver - afterDiscounts), 0) : 0;
   const shipping = !zone || freeShipping ? 0 : zone.price;
 
   // Free gift
   const giftActive = settings.giftOn && settings.giftOver > 0 && !!settings.giftText;
-  const gift = giftActive && lines.length && afterDiscounts >= settings.giftOver ? settings.giftText : "";
-  const toGift = giftActive && lines.length ? Math.max(round(settings.giftOver - afterDiscounts), 0) : 0;
+  const gift = giftActive && anything && afterDiscounts >= settings.giftOver ? settings.giftText : "";
+  const toGift = giftActive && anything ? Math.max(round(settings.giftOver - afterDiscounts), 0) : 0;
 
   return {
-    lines, itemCount, subtotal, bundleDiscount, codeDiscount, discountCode, codeError,
+    bundles, lines, itemCount, subtotal, bundleDiscount, codeDiscount, discountCode, codeError,
     shipping, freeShipping, toFreeShipping, gift, toGift, toBundle,
     total: round(afterDiscounts + shipping), removed,
   };

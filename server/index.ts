@@ -16,6 +16,7 @@ import { renderPage } from "./seo";
 import { applyContactDefaults } from "./settings";
 import { applyDefaultBrands } from "./default-brands";
 import { resetBulkQueue } from "./bulk";
+import { storeBundles } from "./bundles";
 
 const isProd = process.env.NODE_ENV === "production";
 const PORT = Number(process.env.PORT || 5001);
@@ -84,6 +85,7 @@ async function main() {
 
   app.use("/api/auth", account);
   app.use("/api/admin", admin);
+  app.use("/api/bundles", storeBundles);
   app.use("/api", store);
   app.use("/api", (_req, res) => res.status(404).json({ message: "Not found." }));
 
@@ -91,16 +93,18 @@ async function main() {
     res.type("text/plain").send(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /checkout\nDisallow: /account\nDisallow: /order/\nSitemap: ${SITE_URL}/sitemap.xml\n`);
   });
   app.get("/sitemap.xml", async (_req, res) => {
-    const [products, categories, brands] = await Promise.all([
+    const [products, categories, brands, bundles] = await Promise.all([
       q<{ slug: string }>("SELECT slug FROM products WHERE is_active"),
       q<{ slug: string }>("SELECT slug FROM categories WHERE is_active"),
       q<{ slug: string }>("SELECT slug FROM brands WHERE is_active"),
+      q<{ slug: string }>("SELECT slug FROM bundles WHERE is_active"),
     ]);
     const urls = [
       "/", "/shop", "/brands", "/offers", "/help/delivery", "/help/faq", "/help/contact",
       ...categories.map((c) => `/shop?category=${c.slug}`),
       ...brands.map((b) => `/shop?brand=${b.slug}`),
       ...products.map((p) => `/product/${p.slug}`),
+      ...(bundles.length ? ["/bundles", ...bundles.map((b) => `/bundle/${b.slug}`)] : []),
     ];
     res.type("application/xml").send(
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +

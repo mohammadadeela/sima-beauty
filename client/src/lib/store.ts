@@ -1,12 +1,16 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { CartLine } from "@shared/types";
+import type { BundleLine, CartLine } from "@shared/types";
 
 // ── Bag: only shade ids and quantities live in the browser. Names, prices
 //    and stock always come fresh from the server (see useQuote). ──
 interface BagState {
   lines: CartLine[];
+  /** saving bundles, each added as one thing */
+  bundles: BundleLine[];
   code: string;
+  addBundle: (bundleId: number, qty?: number) => void;
+  setBundleQty: (bundleId: number, qty: number) => void;
   add: (shadeId: number, qty?: number) => void;
   setQty: (shadeId: number, qty: number) => void;
   remove: (shadeId: number) => void;
@@ -18,7 +22,18 @@ export const useBag = create<BagState>()(
   persist(
     (set) => ({
       lines: [],
+      bundles: [],
       code: "",
+      addBundle: (bundleId, qty = 1) =>
+        set((s) => {
+          const list = s.bundles || [];
+          const found = list.find((b) => b.bundleId === bundleId);
+          return { bundles: found ? list.map((b) => (b.bundleId === bundleId ? { ...b, qty: Math.min(b.qty + qty, 10) } : b)) : [...list, { bundleId, qty }] };
+        }),
+      setBundleQty: (bundleId, qty) =>
+        set((s) => ({
+          bundles: qty <= 0 ? (s.bundles || []).filter((b) => b.bundleId !== bundleId) : (s.bundles || []).map((b) => (b.bundleId === bundleId ? { ...b, qty: Math.min(qty, 10) } : b)),
+        })),
       add: (shadeId, qty = 1) =>
         set((s) => {
           const found = s.lines.find((l) => l.shadeId === shadeId);
@@ -34,13 +49,13 @@ export const useBag = create<BagState>()(
         })),
       remove: (shadeId) => set((s) => ({ lines: s.lines.filter((l) => l.shadeId !== shadeId) })),
       setCode: (code) => set({ code }),
-      clear: () => set({ lines: [], code: "" }),
+      clear: () => set({ lines: [], bundles: [], code: "" }),
     }),
     { name: "sima-bag" },
   ),
 );
 
-export const bagCount = (s: BagState) => s.lines.reduce((n, l) => n + l.qty, 0);
+export const bagCount = (s: BagState) => s.lines.reduce((n, l) => n + l.qty, 0) + (s.bundles || []).reduce((n, b) => n + b.qty, 0);
 
 // ── Wishlist, recently viewed, and one-time flags ──
 interface PrefsState {

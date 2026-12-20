@@ -45,6 +45,7 @@ export function OrderView({ order, currency }: { order: Order; currency: string 
             <div className="min-w-0 flex-1">
               <p className="truncate text-[14.5px] font-medium">{it.name}</p>
               <p className="text-[13px] text-ink-mute">{[it.brandName, it.shadeName].filter(Boolean).join(", ")}</p>
+              {it.bundleName && <span className="mt-0.5 inline-flex rounded-full bg-[#A8336A]/10 px-2 py-0.5 text-[11.5px] font-semibold text-[#A8336A]">In the {it.bundleName} bundle</span>}
             </div>
             <p className="price text-[14.5px]">{it.qty} × {money(it.price, currency)}</p>
           </li>

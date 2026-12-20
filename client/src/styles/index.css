@@ -43,8 +43,10 @@
   .chip-on { @apply border-ink bg-ink text-milk hover:border-ink hover:text-milk; }
 
   .tag { @apply inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-semibold; }
-  /* Limited edition: champagne foil, like a numbered collector's box */
-  .tag-limited { @apply inline-flex h-6 items-center rounded-full px-2.5 font-bold uppercase tracking-[0.08em] text-ink; font-size: 10px; background: linear-gradient(110deg, #E9CB92 0%, #F8E7C4 45%, #D9B272 100%); box-shadow: inset 0 0 0 1px rgba(156, 122, 68, .35); }
+  /* Limited edition: the logo's raspberry, with a slow light passing over it */
+  .tag-limited { @apply inline-flex h-6 items-center rounded-full px-2.5 font-bold uppercase tracking-[0.1em] text-white; font-size: 10px;
+    background: linear-gradient(110deg, #A8336A 0%, #A8336A 40%, #E0659A 50%, #A8336A 60%, #A8336A 100%); background-size: 250% 100%;
+    animation: tag-shine 4.5s ease-in-out infinite; box-shadow: 0 4px 12px -6px rgba(168, 51, 106, .7); }
 
   .wrap { @apply mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:px-8; }
 
@@ -150,3 +152,6 @@ video:not([controls])::-webkit-media-controls-enclosure {
   -webkit-appearance: none;
   opacity: 0 !important;
 }
+
+@keyframes tag-shine { 0%, 55% { background-position: 100% 0; } 85%, 100% { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .tag-limited { animation: none; } }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ART_KINDS } from "@shared/types";
-import { tx } from "./db";
+import { q, tx } from "./db";
 import { uniqueSlug } from "./catalog";
 
 const media = z.string().max(300).regex(/^\/uploads\/[A-Za-z0-9._-]+$|^https?:\/\//, "Not a valid file address.");
@@ -9,6 +9,7 @@ export const productSchema = z.object({
   name: z.string().trim().min(2).max(140),
   brandId: z.number().int().nullable(),
   categoryId: z.number().int().nullable(),
+  categoryIds: z.array(z.number().int()).max(40).optional(),
   description: z.string().max(4000).default(""),
   howToUse: z.string().max(4000).default(""),
   ingredients: z.string().max(6000).default(""),
@@ -33,6 +34,12 @@ export const productSchema = z.object({
 /** Create (id null) or update a product with its shades, in one transaction. */
 export async function saveProduct(id: number | null, body: unknown): Promise<number> {
   const p = productSchema.parse(body);
+  // Several categories and subcategories; the main one (breadcrumb, related products)
+  // comes from the first one picked: itself, or the category above it.
+  const ids = [...new Set(p.categoryIds ?? (p.categoryId ? [p.categoryId] : []))];
+  const cats = ids.length ? await q<{ id: number; parentId: number | null }>("SELECT id, parent_id FROM categories WHERE id = ANY($1::int[])", [ids]) : [];
+  const picked = ids.map((x) => cats.find((c) => c.id === x)).filter(Boolean) as { id: number; parentId: number | null }[];
+  p.categoryId = picked[0] ? picked[0].parentId ?? picked[0].id : null;
   const slug = await uniqueSlug("products", p.name, id ?? undefined);
   return tx(async (c) => {
     const values = [p.name, slug, p.brandId, p.categoryId, p.description, p.howToUse, p.ingredients, p.price,
@@ -52,6 +59,8 @@ export async function saveProduct(id: number | null, body: unknown): Promise<num
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13,$14,$15,$16,$17,$18::jsonb) RETURNING id`, values);
       productId = rows[0].id as number;
     }
+    await c.query("DELETE FROM product_categories WHERE product_id = $1", [productId]);
+    for (const cat of picked) await c.query("INSERT INTO product_categories (product_id, category_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", [productId, cat.id]);
     // Keep existing shade rows (orders point at them); add new ones; remove deleted ones.
     const keep = p.shades.filter((s) => s.id).map((s) => s.id);
     await c.query("DELETE FROM shades WHERE product_id = $1 AND NOT (id = ANY($2::int[]))", [productId, keep]);

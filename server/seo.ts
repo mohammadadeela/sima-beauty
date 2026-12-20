@@ -2,6 +2,7 @@ import type { Request } from "express";
 import type { Product } from "@shared/types";
 import { one, q } from "./db";
 import { getSettings } from "./settings";
+import { loadBundles } from "./bundles";
 import { listProducts, PRODUCT_SELECT } from "./catalog";
 
 /**
@@ -95,6 +96,17 @@ async function headFor(req: Request, site: string): Promise<Head> {
   if (path === "/brands") {
     const brands = await q<{ name: string }>("SELECT name FROM brands WHERE is_active ORDER BY sort_order, name LIMIT 30");
     return { title: `Brands | ${name}`, description: clip(`Every original brand at ${name}: ${brands.map((b) => b.name).join(", ")}.`, 300), path };
+  }
+  if (path === "/bundles") return { title: `Saving bundles | ${name}`, description: `Original makeup and skincare sets at one lower price, put together by ${name}. Cash on delivery.`, path };
+  const bundle = /^\/bundle\/([^/]+)$/.exec(path);
+  if (bundle) {
+    const [b] = await loadBundles("WHERE bu.is_active AND bu.slug = $1", [decodeURIComponent(bundle[1])]);
+    if (!b) return { title: `Bundle not available | ${name}`, description: s.seoDescription, path, noindex: true, status: 404 };
+    return {
+      title: `${b.name}: save ${s.currency}${b.saving} | ${name}`,
+      description: clip(b.description || `${b.items.map((i) => `${i.brandName} ${i.name}`.trim()).join(" + ")}. ${s.currency}${b.price} instead of ${s.currency}${b.value}.`, 300),
+      path, image: b.image || b.items[0]?.image || undefined,
+    };
   }
   if (path === "/offers") return { title: `Offers and sale | ${name}`, description: `The latest offers on original makeup at ${name}. Free delivery on orders over ${s.currency}${s.freeShippingOver}.`, path };
   const help = /^\/help(?:\/(\w+))?$/.exec(path);

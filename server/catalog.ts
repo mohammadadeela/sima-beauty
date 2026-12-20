@@ -6,6 +6,7 @@ export const PRODUCT_SELECT = `
   SELECT p.*,
     b.name AS brand_name, b.slug AS brand_slug,
     c.name AS category_name, c.slug AS category_slug,
+    COALESCE((SELECT json_agg(pc.category_id) FROM product_categories pc WHERE pc.product_id = p.id), '[]') AS category_ids,
     COALESCE((SELECT json_agg(s ORDER BY s.sort_order, s.id) FROM shades s WHERE s.product_id = p.id), '[]') AS shades,
     COALESCE((SELECT ROUND(AVG(r.rating)::numeric, 1) FROM reviews r WHERE r.product_id = p.id AND r.is_approved), 0) AS rating,
     (SELECT COUNT(*) FROM reviews r WHERE r.product_id = p.id AND r.is_approved) AS review_count
@@ -35,7 +36,13 @@ export async function listProducts(f: ProductFilter = {}): Promise<Product[]> {
   const add = (sql: string, value: any) => { params.push(value); where.push(sql.replace("?", `$${params.length}`)); };
 
   if (!f.includeInactive) where.push("p.is_active");
-  if (f.category) add("c.slug = ?", f.category);
+  // a product in a subcategory is also in the category above it
+  if (f.category) {
+    params.push(f.category);
+    const n = `$${params.length}`;
+    where.push(`EXISTS (SELECT 1 FROM product_categories pc JOIN categories cc ON cc.id = pc.category_id
+      LEFT JOIN categories cp ON cp.id = cc.parent_id WHERE pc.product_id = p.id AND (cc.slug = ${n} OR cp.slug = ${n}))`);
+  }
   if (f.brand) add("b.slug = ?", f.brand);
   if (f.search) {
     params.push(`%${f.search.trim()}%`);
@@ -67,7 +74,7 @@ export function slugify(text: string): string {
 }
 
 /** Find a slug that is not taken yet in the given table. */
-export async function uniqueSlug(table: "products" | "categories" | "brands", name: string, ignoreId?: number): Promise<string> {
+export async function uniqueSlug(table: "products" | "categories" | "brands" | "bundles", name: string, ignoreId?: number): Promise<string> {
   const base = slugify(name);
   for (let i = 0; i < 50; i++) {
     const slug = i === 0 ? base : `${base}-${i + 1}`;

@@ -53,6 +53,7 @@ export default function Storefront() {
         <Card title={t("Home page sections")}>
           <div className="grid gap-4">
             <Toggle on={s.shadeMatchOn} onChange={(v) => set("shadeMatchOn", v)} label={t("\"Find your shade\" compact")} hint={t("A powder compact opens; shoppers tap a colour and see matching products.")} />
+            <Toggle on={s.brandsOn !== false} onChange={(v) => set("brandsOn", v)} label={t("Shop by brand")} hint={t("Two moving rows of brands. Pick which brands show in Categories and brands.")} />
             <Toggle on={s.lashOn} onChange={(v) => set("lashOn", v)} label={t("Mascara close-up banner")} hint={t("The mascara opens and the wand comes out as people scroll.")} />
             {s.lashOn && (
               <div className="grid gap-3 sm:grid-cols-2">

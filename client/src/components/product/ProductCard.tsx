@@ -69,7 +69,7 @@ export function ProductCard({ product }: { product: Product }) {
           artClass="transition-transform duration-500 group-hover:-translate-y-2 group-hover:rotate-[-5deg] group-hover:scale-105"
         />
         <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
-          {product.isLimited && <span className="tag-limited">Limited edition</span>}
+          {product.isLimited && <span className="tag-limited"><span className="sm:hidden">Limited</span><span className="hidden sm:inline">Limited edition</span></span>}
           {onSale(product) && !soldOut && <span className="tag bg-pink text-white">Sale</span>}
           {product.isNew && !soldOut && <span className="tag bg-ink text-milk">New</span>}
         </div>

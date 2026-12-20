@@ -67,6 +67,7 @@ export function Navbar({ overHero }: { overHero: boolean }) {
             <Link href="/shop" className={link} onMouseEnter={() => setMega(true)}>Shop</Link>
             <Link href="/brands" className={link} onMouseEnter={() => setMega(false)}>Brands</Link>
             <Link href="/offers" className={link} onMouseEnter={() => setMega(false)}>Offers</Link>
+            {!!data?.bundleCount && <Link href="/bundles" className={link} onMouseEnter={() => setMega(false)}>Bundles</Link>}
             {!!data?.limitedCount && <Link href="/shop?limited=1" className={link} onMouseEnter={() => setMega(false)}>Limited edition</Link>}
             <Link href="/track" className={link} onMouseEnter={() => setMega(false)}>Track order</Link>
           </nav>
@@ -97,17 +98,24 @@ export function Navbar({ overHero }: { overHero: boolean }) {
           >
             <div className="wrap grid grid-cols-[1fr_260px] gap-8 py-6">
               <div className="grid grid-cols-6 gap-3">
-                {data.categories.map((c) => (
-                  <Link key={c.id} href={`/shop?category=${c.slug}`} className="group rounded-3xl p-3 text-center transition hover:-translate-y-1" style={{ background: c.color }}>
-                    {c.image ? <img src={c.image} alt="" className="mx-auto h-24 w-24 rounded-2xl object-cover object-top" /> : <ProductArt kind={c.art} className="mx-auto h-24 transition-transform group-hover:rotate-[-6deg] group-hover:scale-110" />}
-                    <span className="mt-1 block font-display text-lg font-semibold">{c.name}</span>
-                  </Link>
+                {data.categories.filter((c) => !c.parentId).map((c) => (
+                  <div key={c.id}>
+                    <Link href={`/shop?category=${c.slug}`} className="group block rounded-3xl p-3 text-center transition hover:-translate-y-1" style={{ background: c.color }}>
+                      {c.image ? <img src={c.image} alt="" className="mx-auto h-24 w-24 rounded-2xl object-cover object-top" /> : <ProductArt kind={c.art} className="mx-auto h-24 transition-transform group-hover:rotate-[-6deg] group-hover:scale-110" />}
+                      <span className="mt-1 block font-display text-lg font-semibold">{c.name}</span>
+                    </Link>
+                    <div className="mt-2 grid gap-0.5 px-1">
+                      {data.categories.filter((x) => x.parentId === c.id).map((x) => (
+                        <Link key={x.id} href={`/shop?category=${x.slug}`} className="truncate text-[13.5px] text-ink-soft hover:text-pink">{x.name}</Link>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
               <div>
                 <p className="text-[13px] font-semibold text-ink-mute">Brands</p>
                 <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5">
-                  {data.brands.filter((b) => Number(b.productCount) > 0).slice(0, 10).map((b) => (
+                  {data.brands.filter((b) => b.isFeatured).slice(0, 10).map((b) => (
                     <Link key={b.id} href={`/shop?brand=${b.slug}`} className="text-[14.5px] hover:text-pink">{b.name}</Link>
                   ))}
                 </div>
@@ -132,7 +140,7 @@ export function MobileMenu() {
     <Drawer open={open} onClose={() => setMenu(false)} side="left" title="Menu">
       <div className="flex-1 overflow-y-auto p-4">
         <div className="grid grid-cols-3 gap-2.5">
-          {data?.categories.map((c) => (
+          {data?.categories.filter((c) => !c.parentId).map((c) => (
             <Link key={c.id} href={`/shop?category=${c.slug}`} className="rounded-2xl p-2 text-center" style={{ background: c.color }}>
               {c.image ? <img src={c.image} alt="" className="mx-auto h-16 w-16 rounded-xl object-cover object-top" /> : <ProductArt kind={c.art} className="mx-auto h-16" />}
               <span className="block font-display text-[15px] font-semibold">{c.name}</span>
@@ -141,7 +149,7 @@ export function MobileMenu() {
         </div>
         <nav className="mt-5 divide-y divide-ink/10 text-[16px] font-medium">
           {[
-            ["/shop", "Shop everything"], ...(data?.limitedCount ? [["/shop?limited=1", "Limited edition"]] : []), ["/offers", "Offers"], ["/brands", "Brands"], ["/wishlist", "Wishlist"],
+            ["/shop", "Shop everything"], ...(data?.bundleCount ? [["/bundles", "Saving bundles"]] : []), ...(data?.limitedCount ? [["/shop?limited=1", "Limited edition"]] : []), ["/offers", "Offers"], ["/brands", "Brands"], ["/wishlist", "Wishlist"],
             ["/track", "Track my order"], [me?.role === "admin" ? "/admin" : "/account", me ? "My account" : "Sign in"], ["/help", "Help"],
           ].map(([href, label]) => (
             <Link key={href} href={href} className="block py-3.5">{label}</Link>
@@ -187,8 +195,8 @@ export function SearchOverlay() {
               </form>
               {term.length < 2 ? (
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {data?.categories.map((c) => <Link key={c.id} href={`/shop?category=${c.slug}`} className="chip">{c.name}</Link>)}
-                  {data?.brands.filter((b) => Number(b.productCount) > 0).slice(0, 6).map((b) => <Link key={b.id} href={`/shop?brand=${b.slug}`} className="chip">{b.name}</Link>)}
+                  {data?.categories.filter((c) => !c.parentId).map((c) => <Link key={c.id} href={`/shop?category=${c.slug}`} className="chip">{c.name}</Link>)}
+                  {data?.brands.filter((b) => b.isFeatured).slice(0, 6).map((b) => <Link key={b.id} href={`/shop?brand=${b.slug}`} className="chip">{b.name}</Link>)}
                 </div>
               ) : results.data?.length ? (
                 <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

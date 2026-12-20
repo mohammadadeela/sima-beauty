@@ -20,6 +20,7 @@ export default function Checkout() {
   const { data: me } = useMe();
   const [, navigate] = useLocation();
   const { lines, code, setCode, clear } = useBag();
+  const bagBundles = useBag((s) => s.bundles) || [];
   const [form, setForm] = useState<Form>(() => {
     try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") }; } catch { return EMPTY; }
   });
@@ -38,7 +39,7 @@ export default function Checkout() {
   if (!settings || !quote) return <div className="wrap py-20 text-center"><Spinner className="text-pink" /></div>;
   const cur = settings.currency;
 
-  if (!lines.length || !quote.lines.length) {
+  if ((!lines.length && !bagBundles.length) || (!quote.lines.length && !quote.bundles?.length)) {
     return (
       <div className="wrap py-14">
         <Empty title="Your bag is empty" text="Add something you love, then come back to check out."><Link href="/shop" className="btn-pink">Start shopping</Link></Empty>
@@ -67,7 +68,7 @@ export default function Checkout() {
     if (!form.zoneId) { setError({ message: "Please choose a delivery area.", field: "zoneId" }); document.getElementById("co-zone")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     setBusy(true); setError(null);
     try {
-      const order = await api<{ orderNumber: string }>("/api/orders", { body: { ...form, lines, code: quote.discountCode || undefined, expectedTotal: quote.total } });
+      const order = await api<{ orderNumber: string }>("/api/orders", { body: { ...form, lines, bundles: bagBundles, code: quote.discountCode || undefined, expectedTotal: quote.total } });
       localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...form, notes: "" }));
       sessionStorage.setItem("sima-last-order", JSON.stringify({ number: order.orderNumber, phone: form.phone }));
       navigate(`/order/${order.orderNumber}`);

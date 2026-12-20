@@ -12,6 +12,7 @@ import { saveImage, UPLOAD_DIR } from "../uploads";
 import { saveProduct } from "../products";
 import { acceptVideo, videoStatus } from "../video";
 import { bulk } from "../bulk";
+import { adminBundles } from "../bundles";
 import { loadOrders } from "./store";
 
 export const admin = Router();
@@ -90,6 +91,7 @@ admin.get("/video-status", (req, res) => {
 });
 
 admin.use("/bulk", bulk);
+admin.use("/bundles", adminBundles);
 
 // ───────────────────────────── Products ─────────────────────────────
 
@@ -123,20 +125,31 @@ const categorySchema = z.object({
   name: z.string().trim().min(2).max(60), image: z.string().max(300).nullable().default(null),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/), art: z.enum(ART_KINDS as [string, ...string[]]),
   sortOrder: z.number().int().default(0), isActive: z.boolean().default(true),
+  parentId: z.number().int().nullable().default(null),
 });
 admin.get("/categories", async (_req, res) => {
-  res.json(await q(`SELECT c.*, (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id) AS product_count FROM categories c ORDER BY c.sort_order, c.id`));
+  res.json(await q(`SELECT c.*, (SELECT COUNT(DISTINCT pc.product_id) FROM product_categories pc JOIN categories cc ON cc.id = pc.category_id
+      WHERE cc.id = c.id OR cc.parent_id = c.id) AS product_count FROM categories c ORDER BY c.sort_order, c.id`));
 });
+/** A subcategory sits one level under a main category, never under another subcategory or itself. */
+async function checkParent(parentId: number | null, id?: number) {
+  if (parentId == null) return;
+  const parent = await one<{ parentId: number | null }>("SELECT parent_id FROM categories WHERE id = $1", [parentId]);
+  if (!parent || parent.parentId != null || parentId === id) throw Object.assign(new Error("Pick a main category as the parent."), { status: 400 });
+  if (id && (await one("SELECT 1 FROM categories WHERE parent_id = $1", [id]))) throw Object.assign(new Error("This category has subcategories, so it can't go under another one."), { status: 400 });
+}
 admin.post("/categories", async (req, res) => {
   const c = categorySchema.parse(req.body);
-  res.json(await one("INSERT INTO categories (name, slug, image, color, art, sort_order, is_active) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *",
-    [c.name, await uniqueSlug("categories", c.name), c.image, c.color, c.art, c.sortOrder, c.isActive]));
+  await checkParent(c.parentId);
+  res.json(await one("INSERT INTO categories (name, slug, image, color, art, sort_order, is_active, parent_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",
+    [c.name, await uniqueSlug("categories", c.name), c.image, c.color, c.art, c.sortOrder, c.isActive, c.parentId]));
 });
 admin.put("/categories/:id", async (req, res) => {
   const c = categorySchema.parse(req.body);
   const id = Number(req.params.id);
-  res.json(await one("UPDATE categories SET name=$1, slug=$2, image=$3, color=$4, art=$5, sort_order=$6, is_active=$7 WHERE id=$8 RETURNING *",
-    [c.name, await uniqueSlug("categories", c.name, id), c.image, c.color, c.art, c.sortOrder, c.isActive, id]));
+  await checkParent(c.parentId, id);
+  res.json(await one("UPDATE categories SET name=$1, slug=$2, image=$3, color=$4, art=$5, sort_order=$6, is_active=$7, parent_id=$8 WHERE id=$9 RETURNING *",
+    [c.name, await uniqueSlug("categories", c.name, id), c.image, c.color, c.art, c.sortOrder, c.isActive, c.parentId, id]));
 });
 admin.delete("/categories/:id", async (req, res) => {
   await q("DELETE FROM categories WHERE id = $1", [Number(req.params.id)]);
@@ -161,6 +174,18 @@ admin.put("/brands/:id", async (req, res) => {
   const id = Number(req.params.id);
   res.json(await one("UPDATE brands SET name=$1, slug=$2, logo=$3, description=$4, is_featured=$5, sort_order=$6, is_active=$7 WHERE id=$8 RETURNING *",
     [b.name, await uniqueSlug("brands", b.name, id), b.logo, b.description, b.isFeatured, b.sortOrder, b.isActive, id]));
+});
+// Quick switches from the brand list: on the home page, on the store. Or all at once.
+admin.patch("/brands/:id", async (req, res) => {
+  const b = z.object({ isFeatured: z.boolean(), isActive: z.boolean() }).partial().parse(req.body);
+  if (b.isFeatured != null) await q("UPDATE brands SET is_featured = $1 WHERE id = $2", [b.isFeatured, Number(req.params.id)]);
+  if (b.isActive != null) await q("UPDATE brands SET is_active = $1 WHERE id = $2", [b.isActive, Number(req.params.id)]);
+  res.json({ ok: true });
+});
+admin.post("/brands/featured", async (req, res) => {
+  const { on } = z.object({ on: z.boolean() }).parse(req.body);
+  await q("UPDATE brands SET is_featured = $1", [on]);
+  res.json({ ok: true });
 });
 admin.delete("/brands/:id", async (req, res) => {
   await q("DELETE FROM brands WHERE id = $1", [Number(req.params.id)]);
