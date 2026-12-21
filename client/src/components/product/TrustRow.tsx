@@ -1,6 +1,5 @@
 import { BadgeCheck, Banknote, Truck } from "lucide-react";
-import { cx, money } from "@/lib/format";
-import { useSettings } from "@/lib/queries";
+import { cx } from "@/lib/format";
 
 /**
  * The three promises under the buy button: original, delivery, cash on delivery.
@@ -8,11 +7,9 @@ import { useSettings } from "@/lib/queries";
  * line under it. (The shop takes no returns or exchanges, so none is promised.)
  */
 export function TrustRow({ className }: { className?: string }) {
-  const s = useSettings();
-  const cur = s?.currency || "₪";
   const items = [
     { icon: BadgeCheck, title: "100% Original", text: "From authorised distributors" },
-    { icon: Truck, title: "Fast delivery", text: s?.freeShippingOn ? `Across Palestine, free over ${money(s.freeShippingOver, cur)}` : "Across Palestine" },
+    { icon: Truck, title: "Fast delivery", text: "At your door within 2 days" },
     { icon: Banknote, title: "Cash on delivery", text: "Shop with confidence" },
   ];
   return (

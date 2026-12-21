@@ -59,8 +59,8 @@ export function Footer() {
             </div>
           )}
         </div>
-        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-[14.5px]" aria-label="Help">
-          {LINKS.map(([href, label]) => <Link key={href} href={href} className="text-milk/75 hover:text-milk">{label}</Link>)}
+        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-0.5 text-[14.5px]" aria-label="Help">
+          {LINKS.map(([href, label]) => <Link key={href} href={href} className="py-1.5 text-milk/75 hover:text-milk">{label}</Link>)}
         </nav>
         <form onSubmit={subscribe} className="flex h-12 w-full max-w-[320px] items-center rounded-full bg-milk/10 pl-5 pr-1 focus-within:ring-2 focus-within:ring-pink-glow">
           <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Email or phone for offers" aria-label="Email or phone number for offers"

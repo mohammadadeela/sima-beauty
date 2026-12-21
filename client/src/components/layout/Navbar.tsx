@@ -24,7 +24,7 @@ export function Announcement() {
   return (
     <div className="relative z-[60] h-9 overflow-hidden bg-pink text-[13px] font-medium text-white">
       {/* phone: the messages run across, so long ones are never cut off */}
-      <Marquee speed={Math.max(18, items.join(" ").length * 0.32)} className="flex h-full items-center sm:hidden">
+      <Marquee speed={Math.max(28, (items.join("").length * 7.2 + items.length * 48) / 14)} className="flex h-full items-center sm:hidden">
         {items.map((m, n) => (
           <span key={n} className="flex items-center gap-6 whitespace-nowrap pr-6">{m}<span className="h-1.5 w-1.5 rotate-45 bg-white/70" /></span>
         ))}
@@ -79,7 +79,7 @@ export function Navbar({ overHero }: { overHero: boolean }) {
             {!!data?.setCount && <Link href="/shop?set=1" className={link} onMouseEnter={() => setMega(false)}>Value sets</Link>}
             {!!data?.bundleCount && <Link href="/bundles" className={cx(link, "hidden xl:block")} onMouseEnter={() => setMega(false)}>Bundles</Link>}
             {!!data?.limitedCount && <Link href="/shop?limited=1" className={link} onMouseEnter={() => setMega(false)}>Limited edition</Link>}
-            <Link href="/track" className={cx(link, "hidden 2xl:block")} onMouseEnter={() => setMega(false)}>Track order</Link>
+            {/* Track order lives in the footer, the account page and the phone menu: the top bar keeps room for the logo */}
           </nav>
         </div>
         <Link href="/" aria-label="Sima Beauty home"><Logo tone={light ? "light" : "ink"} className="text-[2.1rem] lg:text-[2.5rem]" /></Link>

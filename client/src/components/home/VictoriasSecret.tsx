@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Brand } from "@shared/types";
 import { ProductArt } from "@/components/brand/ProductArt";
 import { ProductCard } from "@/components/product/ProductCard";
+import { RowBar } from "@/components/ui/RowBar";
 import { useProducts } from "@/lib/queries";
 
 const MONO = "/brand/vs-monogram.webp";
@@ -38,7 +39,8 @@ export function VictoriasSecret({ brand }: { brand: Brand }) {
         <div className="vs-stripes absolute inset-0 -z-10" />
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_22%_42%,rgba(255,255,255,.6),rgba(255,255,255,0)_58%)]" />
 
-        <div className="grid items-center gap-6 p-4 pt-8 sm:p-8 lg:grid-cols-[minmax(260px,330px)_1fr] lg:gap-10 lg:p-10">
+        {/* minmax(0, 1fr): the product row inside must never widen the column (it scrolls instead) */}
+        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-6 p-4 pt-8 sm:p-8 lg:grid-cols-[minmax(260px,330px)_minmax(0,1fr)] lg:gap-10 lg:p-10">
           {/* the brand */}
           <div className="relative flex flex-col items-center text-center">
             <div className="pointer-events-none absolute inset-x-0 bottom-1/3 top-0 overflow-hidden" aria-hidden>
@@ -63,28 +65,29 @@ export function VictoriasSecret({ brand }: { brand: Brand }) {
           </div>
 
           {/* the shelf */}
-          <div className="rounded-[1.8rem] bg-white/75 p-3 shadow-[0_20px_50px_-36px_rgba(45,15,36,.6)] ring-1 ring-white/70 backdrop-blur-md sm:p-5">
+          <div className="min-w-0 rounded-[1.8rem] bg-white/75 p-3 shadow-[0_20px_50px_-36px_rgba(45,15,36,.6)] ring-1 ring-white/70 backdrop-blur-md sm:p-5">
             {products.length > 0 ? (
               <>
                 <div className="mb-3 flex items-center justify-between gap-3 px-1 sm:mb-4">
                   <p className="font-display text-[1.35rem] font-semibold italic text-ink sm:text-[1.6rem]">The VS edit</p>
                   <div className="flex items-center gap-2">
-                    <Link href={shop} className="text-[13.5px] font-semibold text-[#B3125C]">See all</Link>
+                    <Link href={shop} className="px-1 py-2 text-[13.5px] font-semibold text-[#B3125C]">See all</Link>
                     {products.length > 2 && <>
                       <button className="hidden h-10 w-10 items-center justify-center rounded-full bg-[#FCE4EE] text-[#B3125C] transition hover:bg-[#B3125C] hover:text-white sm:flex" onClick={() => slide(-1)} aria-label="Previous"><ArrowLeft size={17} /></button>
                       <button className="hidden h-10 w-10 items-center justify-center rounded-full bg-[#FCE4EE] text-[#B3125C] transition hover:bg-[#B3125C] hover:text-white sm:flex" onClick={() => slide(1)} aria-label="Next"><ArrowRight size={17} /></button>
                     </>}
                   </div>
                 </div>
-                <div ref={row} className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-1 sm:gap-4">
+                <div ref={row} className="no-scrollbar flex snap-x snap-mandatory overflow-y-hidden gap-3 overflow-x-auto scroll-smooth pb-1 sm:gap-4">
                   {products.map((p, i) => (
                     <motion.div key={p.id} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
                       transition={{ duration: 0.5, delay: 0.3 + Math.min(i, 5) * 0.08 }}
-                      className="w-[calc((100%-0.75rem)/2)] shrink-0 snap-start sm:w-[calc((100%-2rem)/3)] xl:w-[calc((100%-3rem)/4)]">
+                      className="w-[44%] shrink-0 snap-start sm:w-[calc((100%-2rem)/3)] xl:w-[calc((100%-3rem)/4)]">
                       <ProductCard product={p} />
                     </motion.div>
                   ))}
                 </div>
+                <RowBar row={row} className="mt-3" />
               </>
             ) : (
               <div className="flex flex-col items-center px-4 py-8 text-center sm:py-12">

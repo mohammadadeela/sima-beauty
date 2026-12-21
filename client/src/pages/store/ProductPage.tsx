@@ -265,7 +265,7 @@ function Details({ product, reviews, related, bundles }: { product: Product; rev
       <Reviews product={product} reviews={reviews} />
 
       <div className="mt-14 space-y-14">
-        <Rail title="Complete the look" products={related} />
+        <Rail title="You may also love" products={related} />
         {recent.data && recent.data.length > 0 && <Rail title="Recently viewed" products={recent.data} />}
       </div>
 

@@ -44,7 +44,7 @@ export function SetCard({ product, className }: { product: Product; className?: 
 
         {/* the ribbon of the box */}
         <span className={cx("absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-[#B3125C]/90 to-[#B3125C]/0 px-3.5 pb-8 pt-3 text-white transition duration-500 group-hover:-translate-y-full", open && "-translate-y-full")}>
-          <span className="text-[11px] font-bold uppercase tracking-[0.16em]">{items.length ? `${items.length} pieces inside` : "Value set"}</span>
+          <span className="text-[11px] font-bold uppercase tracking-[0.16em]">{items.length > 1 ? `${items.length} pieces inside` : "Value set"}</span>
         </span>
 
         {/* what's inside, rising over the photo */}

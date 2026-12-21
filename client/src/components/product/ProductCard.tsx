@@ -1,3 +1,4 @@
+import { RowBar } from "@/components/ui/RowBar";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
@@ -73,7 +74,7 @@ export function ProductCard({ product, hideLimited }: { product: Product; hideLi
           {[
             product.isLimited && !hideLimited && <span key="l" className="tag-limited"><span className="sm:hidden">Limited</span><span className="hidden sm:inline">Limited edition</span></span>,
             onSale(product) && !soldOut && <span key="s" className="tag bg-pink text-white">Sale</span>,
-            product.isSet && <span key="v" className="tag bg-white text-[#B3125C] ring-1 ring-[#B3125C]/25">{product.setItems?.length ? `Set of ${product.setItems.length}` : "Value set"}</span>,
+            product.isSet && <span key="v" className="tag bg-white text-[#B3125C] ring-1 ring-[#B3125C]/25">{(product.setItems?.length || 0) > 1 ? `Set of ${product.setItems!.length}` : "Value set"}</span>,
             product.isNew && !soldOut && <span key="n" className="tag bg-ink text-milk">New</span>,
           ].filter(Boolean).slice(0, 2)}
         </div>
@@ -106,7 +107,7 @@ export function ProductCard({ product, hideLimited }: { product: Product; hideLi
                 <button
                   key={s.id} type="button" title={s.name} aria-label={`Shade ${s.name}`}
                   onClick={() => setShadeId(s.id)}
-                  className={cx("h-[18px] w-[18px] rounded-full border border-black/10 transition", s.id === shade?.id ? "ring-2 ring-ink ring-offset-2 ring-offset-milk" : "hover:scale-125", s.stock <= 0 && "opacity-35")}
+                  className={cx("relative h-[18px] w-[18px] rounded-full border border-black/10 transition after:absolute after:-inset-[7px] after:content-['']", s.id === shade?.id ? "ring-2 ring-ink ring-offset-2 ring-offset-milk" : "hover:scale-125", s.stock <= 0 && "opacity-35")}
                   style={{ background: s.hex || "#ddd" }}
                 />
               ))}
@@ -154,13 +155,14 @@ export function Rail({ title, action, products, dark }: { title: ReactNode; acti
           <button className={arrow} onClick={() => slide(1)} aria-label="Next"><ChevronRight size={20} /></button>
         </div>
       </div>
-      <div ref={ref} className="no-scrollbar mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-2 sm:gap-5 sm:px-6 lg:px-[max(2rem,calc((100vw-1320px)/2+2rem))]">
+      <div ref={ref} className="no-scrollbar mt-6 flex snap-x snap-mandatory overflow-y-hidden gap-3 overflow-x-auto scroll-smooth px-4 pb-2 scroll-px-4 sm:gap-5 sm:px-6 sm:scroll-px-6 lg:px-[max(2rem,calc((100vw-1320px)/2+2rem))] lg:scroll-px-[max(2rem,calc((100vw-1320px)/2+2rem))]">
         {(products || [...Array(5)]).map((p, i) => (
-          <div key={p?.id ?? i} className="w-[46%] shrink-0 snap-start sm:w-[30%] lg:w-[22.5%] xl:w-[19%]">
+          <div key={p?.id ?? i} className="w-[42%] shrink-0 snap-start sm:w-[30%] lg:w-[22.5%] xl:w-[19%]">
             {p ? <ProductCard product={p} /> : <div className="skeleton aspect-[4/6]" />}
           </div>
         ))}
       </div>
+      <RowBar row={ref} dark={dark} />
     </section>
   );
 }

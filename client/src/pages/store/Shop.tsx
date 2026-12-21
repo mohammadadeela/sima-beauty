@@ -90,15 +90,16 @@ export default function Shop() {
         <div className="wrap py-7 sm:py-10">
           <h1 className="text-[2.6rem] font-semibold leading-none sm:text-[4rem]">{title}</h1>
           {brand?.description && <p className="mt-3 max-w-xl text-[15px] text-ink-soft">{brand.description}</p>}
-          <div className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <button onClick={() => set("category", "")} className={cx("chip", !get("category") && "chip-on")}>All</button>
+          <div className="mt-5 flex flex-wrap gap-1.5 sm:gap-2">
+            <button onClick={() => set("category", "")} className={cx("chip max-sm:h-[34px] max-sm:px-3.5", !get("category") && "chip-on")}>All</button>
             {data?.categories.filter((c) => !c.parentId).map((c) => (
-              <button key={c.id} onClick={() => set("category", c.slug)} className={cx("chip", mainCat?.id === c.id && "chip-on")}>{c.name}</button>
+              <button key={c.id} onClick={() => set("category", c.slug)} className={cx("chip max-sm:h-[34px] max-sm:px-3.5", mainCat?.id === c.id && "chip-on")}>{c.name}</button>
             ))}
           </div>
           {subs.length > 0 && mainCat && (
-            <div className="no-scrollbar -mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-              <button onClick={() => set("category", mainCat.slug)} className={cx("h-8 shrink-0 rounded-full px-3.5 text-[13px] font-medium transition", category?.id === mainCat.id ? "bg-pink text-white" : "bg-white text-ink-soft hover:text-pink")}>All {mainCat.name}</button>
+            <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-ink/10 pt-3">
+              <span className="mr-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-ink-mute">In {mainCat.name}</span>
+              <button onClick={() => set("category", mainCat.slug)} className={cx("h-8 shrink-0 rounded-full px-3.5 text-[13px] font-medium transition", category?.id === mainCat.id ? "bg-pink text-white" : "bg-white text-ink-soft hover:text-pink")}>All</button>
               {subs.map((c) => (
                 <button key={c.id} onClick={() => set("category", c.slug)} className={cx("h-8 shrink-0 rounded-full px-3.5 text-[13px] font-medium transition", get("category") === c.slug ? "bg-pink text-white" : "bg-white text-ink-soft hover:text-pink")}>{c.name}</button>
               ))}
