@@ -261,8 +261,27 @@ export interface Quote {
   gift: string;
   toGift: number;
   toBundle: number;
+  /** Every offer that is switched on, with how close the bag is to it. Only ONE is applied. */
+  offers: OfferState[];
+  appliedOffer: OfferId | null;
   total: number;
   removed: number;
+}
+
+export type OfferId = "delivery" | "gift" | "bundle";
+
+/** Why a product is suggested in the bag, strongest first. */
+export type SuggestReason = "wishlist" | "delivery" | "together" | "completes" | "viewed" | "popular" | "sale" | "new";
+export interface BagSuggestion { product: Product; reasons: SuggestReason[] }
+export interface OfferState {
+  id: OfferId;
+  unlocked: boolean;
+  /** 0..1 toward unlocking */
+  progress: number;
+  /** money still to spend (delivery, gift) or pieces still to add (bundle) */
+  remaining: number;
+  /** what it takes off the order (0 for the gift) */
+  saving: number;
 }
 
 export interface DashboardStats {

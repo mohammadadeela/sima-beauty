@@ -6,6 +6,7 @@ import { one, q, tx } from "../db";
 import { getSettings } from "../settings";
 import { listProducts, PRODUCT_SELECT } from "../catalog";
 import { buildQuote } from "../pricing";
+import { rankBagSuggestions } from "../bagSuggest";
 import { bundlesWithProduct, loadBundles } from "../bundles";
 
 export const store = Router();
@@ -80,9 +81,62 @@ const quoteLimit = rateLimit({ windowMs: 5 * 60 * 1000, limit: 150, standardHead
 store.post("/quote", quoteLimit, async (req, res) => {
   const body = z.object({
     lines: z.array(lineSchema).max(60), bundles: z.array(bundleLineSchema).max(20).default([]), code: z.string().max(40).optional(), zoneId: z.string().max(40).optional(),
+    offer: z.enum(["delivery", "gift", "bundle"]).nullish(),
   }).safeParse(req.body);
   if (!body.success) return res.status(400).json({ message: "Invalid bag." });
   res.json(await buildQuote(body.data, await getSettings()));
+});
+
+// "Goes well with your bag": picked for this bag and this shopper (see server/bagSuggest.ts).
+// The catalogue and the categories are read at most once a minute.
+let catalogCache: { at: number; products: Awaited<ReturnType<typeof listProducts>>; parent: Map<number, { slug: string; parentId: number | null }> } | null = null;
+async function catalogForSuggestions() {
+  if (catalogCache && Date.now() - catalogCache.at < 60_000) return catalogCache;
+  const [products, cats] = await Promise.all([
+    listProducts({ limit: 500 }),
+    q<{ id: number; slug: string; parentId: number | null }>("SELECT id, slug, parent_id FROM categories"),
+  ]);
+  catalogCache = { at: Date.now(), products, parent: new Map(cats.map((c) => [c.id, { slug: c.slug, parentId: c.parentId }])) };
+  return catalogCache;
+}
+
+store.post("/bag/suggestions", quoteLimit, async (req, res) => {
+  const ids = z.array(z.number().int()).max(60).default([]);
+  const body = z.object({
+    lines: z.array(lineSchema).max(60), bundles: z.array(bundleLineSchema).max(20).default([]),
+    code: z.string().max(40).optional(), zoneId: z.string().max(40).optional(), offer: z.enum(["delivery", "gift", "bundle"]).nullish(),
+    wishlist: ids, viewed: ids, seen: z.record(z.string(), z.number()).default({}), seed: z.string().max(80).default(""),
+    limit: z.number().int().min(1).max(8).default(6),
+  }).safeParse(req.body);
+  if (!body.success) return res.status(400).json({ message: "Invalid bag." });
+  const b = body.data;
+  const settings = await getSettings();
+  const [quote, cat] = await Promise.all([buildQuote(b, settings), catalogForSuggestions()]);
+  const bagIds = [...new Set(quote.lines.map((l) => l.productId))];
+  const together: Record<number, number> = {};
+  if (bagIds.length) {
+    const rows = await q<{ productId: number; n: number }>(
+      `SELECT o2.product_id, COUNT(DISTINCT o2.order_id)::int AS n FROM order_items o1
+       JOIN order_items o2 ON o2.order_id = o1.order_id AND o2.product_id <> o1.product_id
+       JOIN orders o ON o.id = o1.order_id AND o.status <> 'cancelled'
+       WHERE o1.product_id = ANY($1::int[]) AND o2.product_id IS NOT NULL GROUP BY o2.product_id`, [bagIds]);
+    for (const r of rows) together[r.productId] = r.n;
+  }
+  const kindOf = (p: { categoryId: number | null }) => {
+    let c = p.categoryId != null ? cat.parent.get(p.categoryId) : undefined;
+    for (let i = 0; c && c.parentId != null && i < 4; i++) c = cat.parent.get(c.parentId);
+    return c?.slug || "other";
+  };
+  // the delivery reason only while the delivery offer is the one still to reach
+  const delivery = quote.offers.find((o) => o.id === "delivery");
+  const remaining = delivery && !delivery.unlocked ? delivery.remaining : 0;
+  const seen: Record<number, number> = {};
+  for (const [k, v] of Object.entries(b.seen)) if (Number.isInteger(Number(k))) seen[Number(k)] = Math.min(10, Math.max(0, Number(v) || 0));
+  const day = new Date().toISOString().slice(0, 10);
+  res.json(rankBagSuggestions({
+    products: cat.products, kindOf, bagProductIds: bagIds, spend: quote.subtotal, deliveryRemaining: remaining,
+    wishlist: b.wishlist, viewed: b.viewed, together, seen, seed: `${b.seed}:${day}`, limit: b.limit,
+  }));
 });
 
 const orderSchema = z.object({
@@ -90,6 +144,7 @@ const orderSchema = z.object({
   bundles: z.array(bundleLineSchema).max(20).default([]),
   code: z.string().max(40).optional(),
   zoneId: z.string().min(1).max(40),
+  offer: z.enum(["delivery", "gift", "bundle"]).nullish(),
   customerName: z.string().trim().min(2).max(80),
   phone: z.string().trim().regex(/^[+\d][\d\s-]{6,18}$/),
   email: z.union([z.string().trim().email().max(120), z.literal("")]).default(""),

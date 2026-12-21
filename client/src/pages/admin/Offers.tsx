@@ -37,6 +37,9 @@ export default function Offers() {
   return (
     <>
       <PageHead title={t("Offers and codes")} hint={t("Everything here is designed to make bags bigger. Switch each one on or off.")} />
+      <p className="mb-4 rounded-2xl bg-[#E8257D]/10 px-4 py-3 text-[13.5px] font-medium text-[#B3125C]">
+        {t("A shopper gets ONE of these per order: delivery, gift or multi-buy. She gets the one that saves her the most, or the one she picks in the bag. A discount code still works on top.")}
+      </p>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title={t("Delivery offer")} hint={t("Over the amount, each area gets what you pick here. A progress bar in the bag pushes shoppers to reach it.")} className="lg:row-span-2">

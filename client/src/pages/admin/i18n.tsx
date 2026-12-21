@@ -473,6 +473,7 @@ const AR: Record<string, string> = {
   "A progress bar in the bag pushes shoppers to reach it.": "شريط تقدّم في السلة يشجع الزبائن على الوصول إليه.",
   "Offer free delivery": "تفعيل التوصيل المجاني",
   "Delivery offer": "عرض التوصيل",
+  "A shopper gets ONE of these per order: delivery, gift or multi-buy. She gets the one that saves her the most, or the one she picks in the bag. A discount code still works on top.": "الزبونة بتاخد عرض واحد بس بكل طلب: التوصيل أو الهدية أو خصم الكمية. بتاخد اللي بيوفّرلها أكثر، أو اللي بتختاره بالسلة. كود الخصم بيضل يشتغل فوقه.",
   "Over the amount, each area gets what you pick here. A progress bar in the bag pushes shoppers to reach it.": "فوق المبلغ، كل منطقة بتاخد اللي بتختاره هون. شريط تقدّم في السلة بيشجع الزبونة توصله.",
   "Turn on the delivery offer": "تفعيل عرض التوصيل",
   "What each area gets": "شو بتاخد كل منطقة",

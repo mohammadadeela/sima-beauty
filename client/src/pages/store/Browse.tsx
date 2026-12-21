@@ -89,6 +89,9 @@ export function Offers() {
               </div>
             ))}
           </div>
+          {[deliveryOfferOn(s) && sum.any, s.giftOn && s.giftText, s.bundleOn && s.bundleQty > 1].filter(Boolean).length > 1 && (
+            <p className="mt-3 text-[13px] font-medium text-white/85">One offer per order: you get the one that saves you the most, or pick yours in the bag.</p>
+          )}
         </div>
       </div>
       <div className="wrap mt-8">

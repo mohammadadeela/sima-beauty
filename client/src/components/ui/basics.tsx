@@ -97,8 +97,10 @@ function useOverlay(open: boolean, onClose: () => void) {
   }, [open, onClose]);
 }
 
-export function Drawer({ open, onClose, side = "right", title, children, wide }: {
+export function Drawer({ open, onClose, side = "right", title, children, wide, peek }: {
   open: boolean; onClose: () => void; side?: "left" | "right"; title?: ReactNode; children: ReactNode; wide?: boolean;
+  /** on phones, leave a strip of the page showing instead of covering the whole screen */
+  peek?: boolean;
 }) {
   useOverlay(open, onClose);
   const from = side === "right" ? "100%" : "-100%";
@@ -109,10 +111,11 @@ export function Drawer({ open, onClose, side = "right", title, children, wide }:
           <motion.div className="absolute inset-0 bg-ink/55 sm:bg-ink/50 sm:backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.aside
             role="dialog" aria-modal="true"
-            className={cx("absolute top-0 flex h-full w-full flex-col bg-milk shadow-2xl", wide ? "max-w-[560px]" : "max-w-[430px]", side === "right" ? "right-0" : "left-0")}
+            className={cx("absolute top-0 flex h-full flex-col overflow-hidden bg-milk shadow-2xl", wide ? "max-w-[560px]" : "max-w-[430px]", side === "right" ? "right-0" : "left-0",
+              peek ? cx("w-[88vw]", side === "right" ? "rounded-l-[1.75rem]" : "rounded-r-[1.75rem]") : "w-full")}
             initial={{ x: from }} animate={{ x: 0 }} exit={{ x: from }} transition={{ type: "tween", duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}
           >
-            <header className="flex h-16 shrink-0 items-center justify-between border-b border-ink/10 px-5">
+            <header className={cx("flex h-16 shrink-0 items-center justify-between border-b border-ink/10", peek ? "ps-4 pe-2.5 sm:px-5" : "px-5")}>
               <div className="font-display text-xl font-semibold">{title}</div>
               <button onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-blush" aria-label="Close"><X size={20} /></button>
             </header>

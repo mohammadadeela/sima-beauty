@@ -13,7 +13,7 @@ import { account } from "./routes/account";
 import { admin, UPLOAD_DIR } from "./routes/admin";
 import { seedDemo } from "./seed";
 import { renderPage } from "./seo";
-import { applyContactDefaults, applyNoReturns } from "./settings";
+import { applyContactDefaults, applyDeliveryTimes, applyNoReturns } from "./settings";
 import { applyDefaultBrands } from "./default-brands";
 import { applyDefaultCategories } from "./default-categories";
 import { resetBulkQueue } from "./bulk";
@@ -30,6 +30,7 @@ async function main() {
   await ensureAdmin();
   await applyContactDefaults();
   await applyNoReturns();
+  await applyDeliveryTimes();
   await applyDefaultBrands();
   await applyDefaultCategories();
   await resetBulkQueue();

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { BundleLine, CartLine } from "@shared/types";
+import type { BundleLine, CartLine, OfferId } from "@shared/types";
 
 // ── Bag: only shade ids and quantities live in the browser. Names, prices
 //    and stock always come fresh from the server (see useQuote). ──
@@ -9,6 +9,9 @@ interface BagState {
   /** saving bundles, each added as one thing */
   bundles: BundleLine[];
   code: string;
+  /** the one offer the shopper picked, when more than one is unlocked */
+  offer: OfferId | null;
+  setOffer: (offer: OfferId | null) => void;
   addBundle: (bundleId: number, qty?: number) => void;
   setBundleQty: (bundleId: number, qty: number) => void;
   add: (shadeId: number, qty?: number) => void;
@@ -24,6 +27,8 @@ export const useBag = create<BagState>()(
       lines: [],
       bundles: [],
       code: "",
+      offer: null,
+      setOffer: (offer) => set({ offer }),
       addBundle: (bundleId, qty = 1) =>
         set((s) => {
           const list = s.bundles || [];
@@ -49,7 +54,7 @@ export const useBag = create<BagState>()(
         })),
       remove: (shadeId) => set((s) => ({ lines: s.lines.filter((l) => l.shadeId !== shadeId) })),
       setCode: (code) => set({ code }),
-      clear: () => set({ lines: [], bundles: [], code: "" }),
+      clear: () => set({ lines: [], bundles: [], code: "", offer: null }),
     }),
     { name: "sima-bag" },
   ),

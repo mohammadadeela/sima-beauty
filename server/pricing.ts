@@ -1,4 +1,4 @@
-import type { BundleLine, CartLine, DiscountCode, Quote, Settings } from "@shared/types";
+import type { BundleLine, CartLine, DiscountCode, OfferId, OfferState, Quote, Settings } from "@shared/types";
 import { q, one } from "./db";
 import { loadBundles } from "./bundles";
 import { deliveryOfferOn, deliverySaving } from "@shared/delivery";
@@ -13,7 +13,7 @@ type Runner = Parameters<typeof q>[2];
  * price and gets charged another.
  */
 export async function buildQuote(
-  input: { lines: CartLine[]; bundles?: BundleLine[]; code?: string; zoneId?: string },
+  input: { lines: CartLine[]; bundles?: BundleLine[]; code?: string; zoneId?: string; offer?: OfferId | string | null },
   settings: Settings,
   runner?: Runner,
   lock = false,
@@ -95,49 +95,79 @@ export async function buildQuote(
   const piecesTotal = round(lines.reduce((n, l) => n + l.price * l.qty, 0));
   const subtotal = round(piecesTotal + bundles.reduce((n, b) => n + b.price * b.qty, 0));
 
-  // "Buy any N, save X%": on single pieces only (a bundle already has its saving)
-  const bundleActive = settings.bundleOn && settings.bundleQty > 1 && settings.bundlePercent > 0;
-  const bundleDiscount = bundleActive && pieces >= settings.bundleQty ? round(piecesTotal * settings.bundlePercent / 100) : 0;
-  const toBundle = bundleActive && pieces > 0 ? Math.max(settings.bundleQty - pieces, 0) : 0;
-
-  // Discount code
-  let codeDiscount = 0, discountCode = "", codeError = "";
-  const rawCode = (input.code || "").trim().toUpperCase();
   const anything = lines.length > 0 || bundles.length > 0;
+
+  // Discount code, on the bag before any offer
+  let codeDiscount = 0, discountCode = "", codeError = "";
+  let codeRow: DiscountCode | null = null;
+  const rawCode = (input.code || "").trim().toUpperCase();
   if (rawCode && anything) {
     const code = await one<DiscountCode>("SELECT * FROM discount_codes WHERE UPPER(code) = $1", [rawCode], runner);
-    const base = subtotal - bundleDiscount;
     if (!code || !code.isActive) codeError = "This code is not valid.";
     else if (code.expiresAt && new Date(code.expiresAt) < new Date()) codeError = "This code has expired.";
     else if (code.maxUses != null && code.usedCount >= code.maxUses) codeError = "This code has been fully used.";
     else if (subtotal < code.minSubtotal) codeError = `Spend ${settings.currency}${code.minSubtotal} or more to use this code.`;
-    else {
-      discountCode = code.code;
-      codeDiscount = round(Math.min(code.type === "percent" ? base * code.value / 100 : code.value, base));
-    }
+    else codeRow = code;
   }
+  const codeOn = (base: number) => (codeRow ? round(Math.min(codeRow.type === "percent" ? base * codeRow.value / 100 : codeRow.value, base)) : 0);
+  if (codeRow) { discountCode = codeRow.code; codeDiscount = codeOn(subtotal); }
 
+  // ── Offers: ONE per order ───────────────────────────────────────────────────
+  // delivery (free or cheaper delivery), gift, bundle ("buy N, save X%"). The shopper's own pick
+  // wins when it is unlocked; otherwise she gets the one that saves her the most money, and the
+  // gift when no money offer is unlocked. Spend is the bag after the code.
+  const spend = round(subtotal - codeDiscount);
+  const zone = settings.zones.find((z) => z.id === input.zoneId);
+  const offers: OfferState[] = [];
+  const progress = (have: number, need: number) => Math.min(1, Math.max(0, need > 0 ? have / need : 0));
+
+  const savingZones = settings.zones.filter((z) => deliverySaving(z) > 0);
+  const deliveryActive = deliveryOfferOn(settings) && savingZones.length > 0 && !(zone && deliverySaving(zone) === 0);
+  if (deliveryActive) {
+    const unlocked = anything && spend >= settings.freeShippingOver;
+    // before an area is picked, count the smallest saving any area gets
+    const saving = zone ? deliverySaving(zone) : Math.min(...savingZones.map(deliverySaving));
+    offers.push({ id: "delivery", unlocked, progress: progress(spend, settings.freeShippingOver), remaining: Math.max(round(settings.freeShippingOver - spend), 0), saving: unlocked ? round(saving) : 0 });
+  }
+  const giftActive = settings.giftOn && settings.giftOver > 0 && !!settings.giftText;
+  if (giftActive) {
+    const unlocked = anything && spend >= settings.giftOver;
+    offers.push({ id: "gift", unlocked, progress: progress(spend, settings.giftOver), remaining: Math.max(round(settings.giftOver - spend), 0), saving: 0 });
+  }
+  const bundleActive = settings.bundleOn && settings.bundleQty > 1 && settings.bundlePercent > 0;
+  if (bundleActive) {
+    // on single pieces only: a saving bundle already has its saving
+    const unlocked = pieces >= settings.bundleQty;
+    offers.push({ id: "bundle", unlocked, progress: progress(pieces, settings.bundleQty), remaining: Math.max(settings.bundleQty - pieces, 0), saving: unlocked ? round(piecesTotal * settings.bundlePercent / 100) : 0 });
+  }
+  const open = offers.filter((o) => o.unlocked);
+  const picked = open.find((o) => o.id === input.offer);
+  const best = [...open].sort((a, b) => b.saving - a.saving)[0];
+  const applied = picked || best || null;
+
+  const bundleDiscount = applied?.id === "bundle" ? applied.saving : 0;
+  // a percent code counts on what is left after the multi-buy discount
+  if (codeRow && bundleDiscount > 0) codeDiscount = codeOn(subtotal - bundleDiscount);
   const afterDiscounts = round(subtotal - bundleDiscount - codeDiscount);
 
-  // Delivery
-  // Delivery: over the offer amount each area gets what the admin set (free, an amount off, or nothing)
-  const zone = settings.zones.find((z) => z.id === input.zoneId);
-  const freeActive = deliveryOfferOn(settings);
-  const deliveryUnlocked = freeActive && anything && afterDiscounts >= settings.freeShippingOver;
-  const toFreeShipping = freeActive && anything ? Math.max(round(settings.freeShippingOver - afterDiscounts), 0) : 0;
+  const deliveryOffer = offers.find((o) => o.id === "delivery");
+  const deliveryUnlocked = !!deliveryOffer?.unlocked;
+  const toFreeShipping = deliveryOffer && anything ? deliveryOffer.remaining : 0;
   const shippingFull = zone ? round(zone.price) : 0;
-  const shippingDiscount = zone && deliveryUnlocked ? round(deliverySaving(zone)) : 0;
+  const shippingDiscount = zone && applied?.id === "delivery" ? round(deliverySaving(zone)) : 0;
   const shipping = round(Math.max(shippingFull - shippingDiscount, 0));
   const freeShipping = !!zone && shippingDiscount > 0 && shipping === 0;
 
-  // Free gift
-  const giftActive = settings.giftOn && settings.giftOver > 0 && !!settings.giftText;
-  const gift = giftActive && anything && afterDiscounts >= settings.giftOver ? settings.giftText : "";
-  const toGift = giftActive && anything ? Math.max(round(settings.giftOver - afterDiscounts), 0) : 0;
+  const giftOffer = offers.find((o) => o.id === "gift");
+  const gift = applied?.id === "gift" ? settings.giftText : "";
+  const toGift = giftOffer && anything ? giftOffer.remaining : 0;
+  const bundleOffer = offers.find((o) => o.id === "bundle");
+  const toBundle = bundleOffer && pieces > 0 ? bundleOffer.remaining : 0;
 
   return {
     bundles, lines, itemCount, subtotal, bundleDiscount, codeDiscount, discountCode, codeError,
     shipping, shippingFull, shippingDiscount, deliveryUnlocked, freeShipping, toFreeShipping, gift, toGift, toBundle,
+    offers, appliedOffer: applied ? applied.id : null,
     total: round(afterDiscounts + shipping), removed,
   };
 }

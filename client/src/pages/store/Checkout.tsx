@@ -22,6 +22,7 @@ export default function Checkout() {
   const [, navigate] = useLocation();
   const { lines, code, setCode, clear } = useBag();
   const bagBundles = useBag((s) => s.bundles) || [];
+  const chosenOffer = useBag((s) => s.offer);
   const [form, setForm] = useState<Form>(() => {
     try { return { ...EMPTY, ...JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") }; } catch { return EMPTY; }
   });
@@ -40,6 +41,14 @@ export default function Checkout() {
   if (!settings || !quote) return <div className="wrap py-20 text-center"><Spinner className="text-pink" /></div>;
   const cur = settings.currency;
   const zone = settings.zones.find((z) => z.id === form.zoneId) || null;
+  // One offer per order: an area shows its delivery offer only when that offer is the one this
+  // order would get there (her pick, or the one that saves the most, as the server decides).
+  const deliv = quote.offers?.find((o) => o.id === "delivery");
+  const others = (quote.offers || []).filter((o) => o.unlocked && o.id !== "delivery");
+  const pickedOther = others.some((o) => o.id === chosenOffer);
+  const otherBest = Math.max(0, ...others.map((o) => o.saving));
+  const deliveryFor = (z: (typeof settings.zones)[number]) =>
+    !!deliv?.unlocked && deliverySaving(z) > 0 && (chosenOffer === "delivery" || (!pickedOther && deliverySaving(z) >= otherBest));
 
   if ((!lines.length && !bagBundles.length) || (!quote.lines.length && !quote.bundles?.length)) {
     return (
@@ -70,7 +79,7 @@ export default function Checkout() {
     if (!form.zoneId) { setError({ message: "Please choose a delivery area.", field: "zoneId" }); document.getElementById("co-zone")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     setBusy(true); setError(null);
     try {
-      const order = await api<{ orderNumber: string }>("/api/orders", { body: { ...form, lines, bundles: bagBundles, code: quote.discountCode || undefined, expectedTotal: quote.total } });
+      const order = await api<{ orderNumber: string }>("/api/orders", { body: { ...form, lines, bundles: bagBundles, code: quote.discountCode || undefined, offer: quote.appliedOffer, expectedTotal: quote.total } });
       localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...form, notes: "" }));
       sessionStorage.setItem("sima-last-order", JSON.stringify({ number: order.orderNumber, phone: form.phone }));
       navigate(`/order/${order.orderNumber}`);
@@ -96,7 +105,7 @@ export default function Checkout() {
           <div id="co-zone" className="grid gap-2 sm:grid-cols-3 sm:gap-2.5">
             {settings.zones.map((z) => {
               const on = form.zoneId === z.id;
-              const save = quote.deliveryUnlocked ? deliverySaving(z) : 0;
+              const save = deliveryFor(z) ? deliverySaving(z) : 0;
               const now = offerPrice(z);
               return (
                 <button key={z.id} type="button" onClick={() => { setForm({ ...form, zoneId: z.id }); setError(null); }} aria-pressed={on}

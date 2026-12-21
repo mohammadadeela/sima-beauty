@@ -6,6 +6,8 @@ import { pool } from "./db";
  * Default storefront content. Anything the admin saves in the dashboard
  * overrides the matching key here.
  */
+const DELIVERY_TIMES_ANSWER = "Within 24 hours in the West Bank, 1–2 days in Jerusalem and 1–3 days in the Interior.";
+
 export const DEFAULT_SETTINGS: Settings = {
   storeName: "Sima Beauty",
   currency: "₪",
@@ -70,9 +72,9 @@ export const DEFAULT_SETTINGS: Settings = {
   lowStockAt: 3,
 
   zones: [
-    { id: "westBank", name: "West Bank", price: 20, eta: "1–3 business days" },
-    { id: "jerusalem", name: "Jerusalem", price: 30, eta: "2–4 business days" },
-    { id: "interior", name: "Interior", price: 75, eta: "3–5 business days", offer: "off", offerOff: 30 },
+    { id: "westBank", name: "West Bank", price: 20, eta: "Within 24 hours" },
+    { id: "jerusalem", name: "Jerusalem", price: 30, eta: "1–2 days" },
+    { id: "interior", name: "Interior", price: 75, eta: "1–3 days", offer: "off", offerOff: 30 },
   ],
   guestCheckout: true,
 
@@ -119,7 +121,7 @@ export const DEFAULT_SETTINGS: Settings = {
   faqs: [
     { q: "Are your products original?", a: "Yes. Everything we sell is 100% original and sourced from authorised distributors." },
     { q: "How can I pay?", a: "You pay in cash when your order arrives." },
-    { q: "How long does delivery take?", a: "Usually 1–3 business days in the West Bank, 2–4 in Jerusalem and 3–5 in the Interior." },
+    { q: "How long does delivery take?", a: DELIVERY_TIMES_ANSWER },
     { q: "Can I return or exchange a product?", a: "No. All sales are final, so please choose carefully. If you are not sure about a shade, message us on Instagram and we will help you pick." },
     { q: "How can I track my order?", a: "Open the Track order page and enter your order number and phone number." },
     { q: "How do I choose the right shade?", a: "Use the shade match on the home page, or message us on Instagram and we will help you pick." },
@@ -282,5 +284,36 @@ export async function applyNoReturns(): Promise<void> {
   if (saved.has("shippingPolicy")) await put("shippingPolicy", list("shippingPolicy").filter((a) => !RETURNS.test(a)));
 
   await put(NO_RETURNS_MARK, "v1");
+  cache = null;
+}
+
+/**
+ * The delivery times the owner set (Dec 2026): the West Bank within 24 hours, Jerusalem in
+ * 1–2 days, the Interior in 1–3 days. Once, on start-up, saved areas get these times and the
+ * delivery-time answer in the FAQ is updated if it is still the old default text.
+ */
+const DELIVERY_TIMES_MARK = "_deliveryTimes";
+const OLD_DELIVERY_ANSWER = "Usually 1–3 business days in the West Bank, 2–4 in Jerusalem and 3–5 in the Interior.";
+export async function applyDeliveryTimes(): Promise<void> {
+  const mark = await pool.query("SELECT value FROM settings WHERE key = $1", [DELIVERY_TIMES_MARK]);
+  if (mark.rows[0]?.value === "v1") return;
+  const { rows } = await pool.query<{ key: string; value: any }>("SELECT key, value FROM settings WHERE key IN ('zones', 'faqs')");
+  const saved = new Map(rows.map((r) => [r.key, r.value]));
+  const put = (key: string, value: unknown) =>
+    pool.query(`INSERT INTO settings (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [key, JSON.stringify(value)]);
+  const zones = saved.get("zones");
+  if (Array.isArray(zones)) {
+    const eta = (z: any) => {
+      const t = `${z?.id} ${z?.name}`;
+      if (/west ?bank|ضفة|الضفة/i.test(t)) return "Within 24 hours";
+      if (/jerusalem|quds|القدس/i.test(t)) return "1–2 days";
+      if (/interior|inside|48|الداخل/i.test(t)) return "1–3 days";
+      return z?.eta;
+    };
+    await put("zones", zones.map((z: any) => ({ ...z, eta: eta(z) })));
+  }
+  const faqs = saved.get("faqs");
+  if (Array.isArray(faqs)) await put("faqs", faqs.map((f: any) => (f?.a === OLD_DELIVERY_ANSWER ? { ...f, a: DELIVERY_TIMES_ANSWER } : f)));
+  await put(DELIVERY_TIMES_MARK, "v1");
   cache = null;
 }
