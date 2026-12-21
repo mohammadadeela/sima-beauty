@@ -36,6 +36,30 @@ const fileOf = (p) => (p.startsWith("/uploads/") ? path.join(UPLOAD_DIR, path.ba
 
 const W = 720, H = 960;
 
+/** Square-window min / max filters on a 0/1 mask (separable). */
+function erode(m, w, h, r) {
+  return pass(pass(m, w, h, r, 0, true), w, h, r, 1, true);
+}
+function dilate(m, w, h, r) {
+  return pass(pass(m, w, h, r, 0, false), w, h, r, 1, false);
+}
+function pass(m, w, h, r, axis, isMin) {
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let v = isMin ? 1 : 0;
+      for (let k = -r; k <= r; k++) {
+        const xx = axis === 0 ? x + k : x, yy = axis === 1 ? y + k : y;
+        const inside = xx >= 0 && xx < w && yy >= 0 && yy < h;
+        const p = inside ? m[yy * w + xx] : 0;
+        if (isMin && !p) { v = 0; break; }
+        if (!isMin && p) { v = 1; break; }
+      }
+      out[y * w + x] = v;
+    }
+  return out;
+}
+
 /** The product cut out of its white background: an RGBA buffer trimmed to the product. */
 async function cutOut(file) {
   const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -61,11 +85,17 @@ async function cutOut(file) {
     if (y > 0) push(i - w);
     if (y < h - 1) push(i + w);
   }
+  // the product: everything that is not background, without thin specks and lines left from the
+  // photo (an opening), and one pixel in from the edge so no white rim stays around it
+  let keep = new Uint8Array(n);
+  for (let i = 0; i < n; i++) keep[i] = bg[i] ? 0 : 1;
+  const r = Math.max(3, Math.round(Math.min(w, h) / 220));
+  keep = erode(dilate(erode(keep, w, h, r), w, h, r), w, h, 1);
   // a mask with a slightly softened edge, so the product does not look cut with scissors
   const mask = Buffer.alloc(n);
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
   for (let i = 0; i < n; i++) {
-    if (bg[i]) continue;
+    if (!keep[i]) continue;
     mask[i] = 255;
     const x = i % w, y = (i - x) / w;
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
