@@ -54,7 +54,7 @@ export async function saveProduct(id: number | null, body: unknown): Promise<num
       await c.query(
         `UPDATE products SET name=$1, slug=$2, brand_id=$3, category_id=$4, description=$5, how_to_use=$6, ingredients=$7,
            price=$8, sale_price=$9, images=$10::jsonb, art=$11, finish=$12, is_active=$13, is_featured=$14, is_new=$15, is_deal=$16,
-           is_limited=$17, videos=$18::jsonb, is_set=$19, set_items=$20::jsonb, set_value=$21
+           is_limited=$17, videos=$18::jsonb, is_set=$19, set_items=$20::jsonb, set_value=$21, updated_at=now()
          WHERE id=$22`, [...values, productId]);
     } else {
       const { rows } = await c.query(

@@ -8,7 +8,7 @@ import { whatsappLink } from "@/lib/format";
 import { useBootstrap } from "@/lib/queries";
 import { toast } from "@/lib/store";
 
-const LINKS = [["/track", "Track my order"], ["/help/delivery", "Delivery"], ["/help/faq", "Questions"], ["/help/contact", "Contact us"], ["/help/policies", "Privacy and terms"]];
+const LINKS = [["/track", "Track my order"], ["/help/delivery", "Delivery"], ["/makeup/palestine", "Where we deliver"], ["/help/faq", "Questions"], ["/help/contact", "Contact us"], ["/help/policies", "Privacy and terms"]];
 const isWeb = (url: string) => /^https?:\/\//i.test(url);
 
 /** A short footer: who we are, the few links people need, and the offers sign-up. */

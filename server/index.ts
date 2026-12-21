@@ -6,14 +6,15 @@ import rateLimit from "express-rate-limit";
 import fs from "fs";
 import path from "path";
 import { ZodError } from "zod";
-import { migrate, pool, q } from "./db";
+import { migrate, pool } from "./db";
 import { ensureAdmin, setupAuth } from "./auth";
 import { store } from "./routes/store";
 import { account } from "./routes/account";
 import { admin, UPLOAD_DIR } from "./routes/admin";
 import { seedDemo } from "./seed";
 import { renderPage } from "./seo";
-import { applyContactDefaults, applyDeliveryTimes, applyNoReturns } from "./settings";
+import { announceAll, setupDiscovery } from "./discover";
+import { applyContactDefaults, applyDeliveryTimes, applyNoReturns, applySeoDefaults } from "./settings";
 import { applyDefaultBrands } from "./default-brands";
 import { applyDefaultCategories } from "./default-categories";
 import { resetBulkQueue } from "./bulk";
@@ -31,6 +32,7 @@ async function main() {
   await applyContactDefaults();
   await applyNoReturns();
   await applyDeliveryTimes();
+  await applySeoDefaults();
   await applyDefaultBrands();
   await applyDefaultCategories();
   await resetBulkQueue();
@@ -95,28 +97,7 @@ async function main() {
   app.use("/api", store);
   app.use("/api", (_req, res) => res.status(404).json({ message: "Not found." }));
 
-  app.get("/robots.txt", (_req, res) => {
-    res.type("text/plain").send(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /checkout\nDisallow: /account\nDisallow: /order/\nSitemap: ${SITE_URL}/sitemap.xml\n`);
-  });
-  app.get("/sitemap.xml", async (_req, res) => {
-    const [products, categories, brands, bundles] = await Promise.all([
-      q<{ slug: string }>("SELECT slug FROM products WHERE is_active"),
-      q<{ slug: string }>("SELECT slug FROM categories WHERE is_active"),
-      q<{ slug: string }>("SELECT slug FROM brands WHERE is_active"),
-      q<{ slug: string }>("SELECT slug FROM bundles WHERE is_active"),
-    ]);
-    const urls = [
-      "/", "/shop", "/brands", "/offers", "/help/delivery", "/help/faq", "/help/contact",
-      ...categories.map((c) => `/shop?category=${c.slug}`),
-      ...brands.map((b) => `/shop?brand=${b.slug}`),
-      ...products.map((p) => `/product/${p.slug}`),
-      ...(bundles.length ? ["/bundles", ...bundles.map((b) => `/bundle/${b.slug}`)] : []),
-    ];
-    res.type("application/xml").send(
-      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-        urls.map((u) => `  <url><loc>${SITE_URL}${u.replace(/&/g, "&amp;")}</loc><changefreq>${u.startsWith("/product/") ? "weekly" : "daily"}</changefreq><priority>${u === "/" ? "1.0" : u.startsWith("/product/") ? "0.8" : "0.6"}</priority></url>`).join("\n") + `\n</urlset>\n`,
-    );
-  });
+  setupDiscovery(app, SITE_URL);
 
   if (isProd) {
     const publicDir = path.resolve(import.meta.dirname, "public");
@@ -156,7 +137,11 @@ async function main() {
     res.status(500).json({ message: "Something went wrong on our side. Please try again." });
   });
 
-  app.listen(PORT, HOST, () => console.log(`Sima Beauty is running on ${HOST}:${PORT} (${isProd ? "production" : "development"})`));
+  app.listen(PORT, HOST, () => {
+    console.log(`Sima Beauty is running on ${HOST}:${PORT} (${isProd ? "production" : "development"})`);
+    // tell the search engines about new and changed pages (at most once a week)
+    void announceAll();
+  });
 }
 
 main().catch((err) => {

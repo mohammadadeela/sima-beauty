@@ -13,6 +13,7 @@ import Help from "@/pages/store/Help";
 import { OrderDone, Track } from "@/pages/store/OrderPages";
 import { Brands, NotFound, Offers, Wishlist } from "@/pages/store/Browse";
 import { BundlePage, Bundles } from "@/pages/store/Bundles";
+import AreaPage from "@/pages/store/Area";
 
 // The admin panel is loaded only when someone opens /admin,
 // so shoppers never download it.
@@ -47,6 +48,8 @@ export default function App() {
             <Route path="/offers" component={Offers} />
             <Route path="/bundles" component={Bundles} />
             <Route path="/bundle/:slug" component={BundlePage} />
+            <Route path="/makeup/:slug">{(p) => <AreaPage slug={p.slug} lang="en" />}</Route>
+            <Route path="/ar/makeup/:slug">{(p) => <AreaPage slug={p.slug} lang="ar" />}</Route>
             <Route path="/help" component={Help} />
             <Route path="/help/:tab" component={Help} />
             <Route component={NotFound} />

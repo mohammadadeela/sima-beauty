@@ -8,6 +8,7 @@ import { one, q, tx } from "../db";
 import { requireAdmin } from "../auth";
 import { getSettings, saveSettings } from "../settings";
 import { listProducts, PRODUCT_SELECT, uniqueSlug } from "../catalog";
+import { announceProduct } from "../discover";
 import { saveImage, UPLOAD_DIR } from "../uploads";
 import { saveProduct } from "../products";
 import { acceptVideo, videoStatus } from "../video";
@@ -108,17 +109,21 @@ admin.get("/products", async (_req, res) => {
 
 admin.post("/products", async (req, res) => {
   const id = await saveProduct(null, req.body);
-  res.json(await one(`${PRODUCT_SELECT} WHERE p.id = $1`, [id]));
+  const saved = await one(`${PRODUCT_SELECT} WHERE p.id = $1`, [id]);
+  if (saved?.isActive) announceProduct(saved.slug);
+  res.json(saved);
 });
 admin.put("/products/:id", async (req, res) => {
   const id = await saveProduct(Number(req.params.id), req.body);
-  res.json(await one(`${PRODUCT_SELECT} WHERE p.id = $1`, [id]));
+  const saved = await one(`${PRODUCT_SELECT} WHERE p.id = $1`, [id]);
+  if (saved?.isActive) announceProduct(saved.slug);
+  res.json(saved);
 });
 // Quick switches from the product list (show/hide, bestseller, new, deal, limited).
 admin.patch("/products/:id", async (req, res) => {
   const body = z.object({ isActive: z.boolean(), isFeatured: z.boolean(), isNew: z.boolean(), isDeal: z.boolean(), isLimited: z.boolean(), isSet: z.boolean() }).partial().parse(req.body);
   const map: Record<string, string> = { isActive: "is_active", isFeatured: "is_featured", isNew: "is_new", isDeal: "is_deal", isLimited: "is_limited", isSet: "is_set" };
-  for (const [k, v] of Object.entries(body)) await q(`UPDATE products SET ${map[k]} = $1 WHERE id = $2`, [v, Number(req.params.id)]);
+  for (const [k, v] of Object.entries(body)) await q(`UPDATE products SET ${map[k]} = $1, updated_at = now() WHERE id = $2`, [v, Number(req.params.id)]);
   res.json({ ok: true });
 });
 admin.delete("/products/:id", async (req, res) => {

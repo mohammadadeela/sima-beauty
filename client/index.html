@@ -4,14 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!--seo-->
+    <style>.ssr{display:none}</style>
+    <noscript><style>.ssr{display:block;max-width:760px;margin:0 auto;padding:28px 18px;font:16px/1.6 system-ui,sans-serif;color:#2D0F24}.ssr h1{font-size:30px;line-height:1.2}.ssr a{color:#B3125C}</style></noscript>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..800&family=Figtree:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <div id="root"></div>
-    <noscript><p style="font-family: sans-serif; text-align: center; padding: 48px 16px">Sima Beauty needs JavaScript to run. Please turn it on in your browser and reload.</p></noscript>
+    <!-- The page in plain HTML (filled in by the server). The store replaces it as soon as it starts;
+         it is what search engines, AI assistants and browsers without JavaScript read. -->
+    <div id="root"><!--ssr--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

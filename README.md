@@ -239,3 +239,35 @@ move a new store up, in order of impact:
    on the product pages and on Google.
 
 Expect new pages to appear within days and positions to improve over weeks, not hours.
+
+### Found by AI assistants too (GEO)
+
+ChatGPT, Claude, Perplexity and Google's AI answers read the store differently from a browser: most of
+them do not run JavaScript. So the server also writes every public page as plain HTML (`server/seo.ts`),
+and the store adds:
+
+- **City pages** in English and Arabic: `/makeup/ramallah`, `/ar/makeup/ramallah`, … and the country page
+  `/makeup/palestine`. The list of cities is in `shared/areas.ts`; delivery prices and times on them
+  always come from Admin → delivery areas.
+- **`/llms.txt`** and **`/llms-full.txt`**: a guide to the store for AI assistants (who it is, where it
+  delivers, prices, policies, the full catalogue).
+- **Structured data** on every page: the store, the cities it serves, delivery cost and time per
+  product, the no-returns rule, questions and answers.
+- **`/robots.txt`** welcomes the AI crawlers by name, and **IndexNow** tells Bing (which feeds ChatGPT
+  search and Copilot) about every new or changed product automatically.
+
+To verify the site with Bing Webmaster Tools, add `BING_VERIFICATION=the-code` to `.env`
+(or simply import the site from Google Search Console inside Bing Webmaster Tools).
+
+## Order emails and the admin account
+
+Every new order is emailed to the shop (`server/mail.ts`). On the VPS, one command sets the shop's
+admin account and turns the emails on. It asks for the two passwords on the keyboard and never shows them:
+
+```bash
+sudo bash /var/www/sima-beauty/deploy/setup-admin-email.sh            # default: sima.beauty32@gmail.com
+```
+
+It needs a Gmail **app password** (Google Account → Security → 2-Step Verification → App passwords),
+not the normal Gmail password. `npm run mail-test` sends a test email; `npm run set-admin -- --yes`
+makes `ADMIN_EMAIL` the only admin.

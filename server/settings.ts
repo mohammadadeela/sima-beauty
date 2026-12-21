@@ -8,14 +8,21 @@ import { pool } from "./db";
  */
 const DELIVERY_TIMES_ANSWER = "Within 24 hours in the West Bank, 1–2 days in Jerusalem and 1–3 days in the Interior.";
 
+const WHERE_FAQ = { q: "Where do you deliver?", a: "To every city and village in the West Bank (Ramallah, Nablus, Hebron, Bethlehem, Jenin, Tulkarm, Qalqilya, Jericho and more), to Jerusalem and to the Interior." };
+const OLD_SEO: Record<string, string> = {
+  seoTitle: "Sima Beauty | Original makeup from the brands you love",
+  seoDescription: "Shop 100% original makeup at Sima Beauty: lipstick, mascara, foundation, blush and more from top brands. Delivered to your door, pay cash on delivery.",
+  seoKeywords: "makeup, original makeup, lipstick, mascara, foundation, blush, nail polish, makeup store, Sima Beauty",
+};
+
 export const DEFAULT_SETTINGS: Settings = {
   storeName: "Sima Beauty",
   currency: "₪",
 
   // Search engines (Google) and link previews (WhatsApp, Instagram, Facebook)
-  seoTitle: "Sima Beauty | Original makeup from the brands you love",
-  seoDescription: "Shop 100% original makeup at Sima Beauty: lipstick, mascara, foundation, blush and more from top brands. Delivered to your door, pay cash on delivery.",
-  seoKeywords: "makeup, original makeup, lipstick, mascara, foundation, blush, nail polish, makeup store, Sima Beauty",
+  seoTitle: "Sima Beauty | Original makeup in Palestine, delivered to your door",
+  seoDescription: "Sima Beauty is an online makeup store in Palestine: 100% original lipstick, mascara, foundation, skincare and perfume from top brands. Delivery to Ramallah, Nablus, Hebron, Jerusalem and the Interior. Cash on delivery.",
+  seoKeywords: "makeup Palestine, original makeup Palestine, makeup Ramallah, makeup Nablus, makeup Hebron, makeup Jerusalem, online makeup store, lipstick, mascara, foundation, perfume, Sima Beauty, مكياج, مكياج أصلي, مكياج فلسطين, مكياج رام الله, مكياج نابلس, مكياج الخليل, مكياج القدس, متجر مكياج, سيما بيوتي",
   googleVerification: "",
 
   announcementOn: true,
@@ -121,6 +128,7 @@ export const DEFAULT_SETTINGS: Settings = {
   faqs: [
     { q: "Are your products original?", a: "Yes. Everything we sell is 100% original and sourced from authorised distributors." },
     { q: "How can I pay?", a: "You pay in cash when your order arrives." },
+    WHERE_FAQ,
     { q: "How long does delivery take?", a: DELIVERY_TIMES_ANSWER },
     { q: "Can I return or exchange a product?", a: "No. All sales are final, so please choose carefully. If you are not sure about a shade, message us on Instagram and we will help you pick." },
     { q: "How can I track my order?", a: "Open the Track order page and enter your order number and phone number." },
@@ -315,5 +323,35 @@ export async function applyDeliveryTimes(): Promise<void> {
   const faqs = saved.get("faqs");
   if (Array.isArray(faqs)) await put("faqs", faqs.map((f: any) => (f?.a === OLD_DELIVERY_ANSWER ? { ...f, a: DELIVERY_TIMES_ANSWER } : f)));
   await put(DELIVERY_TIMES_MARK, "v1");
+  cache = null;
+}
+
+/**
+ * Search wording for a store that is already live, once:
+ *  - the title, description and keywords move to the new defaults (which name
+ *    Palestine and its cities) when they still hold the old default or are empty.
+ *    Anything the admin wrote is left as typed;
+ *  - the question "Where do you deliver?" is added to the saved questions when
+ *    there is no question about it yet.
+ */
+const SEO_MARK = "_seoDefaults";
+export async function applySeoDefaults(): Promise<void> {
+  const mark = await pool.query("SELECT value FROM settings WHERE key = $1", [SEO_MARK]);
+  if (mark.rows[0]?.value === "v1") return;
+  for (const [key, old] of Object.entries(OLD_SEO)) {
+    await pool.query(`DELETE FROM settings WHERE key = $1 AND (value = $2::jsonb OR value = '""'::jsonb)`, [key, JSON.stringify(old)]);
+  }
+  const { rows } = await pool.query<{ value: any }>("SELECT value FROM settings WHERE key = 'faqs'");
+  const faqs = rows[0]?.value;
+  if (Array.isArray(faqs) && !faqs.some((f: any) => /where.*deliver|deliver.*where|which (areas|cities)|وين.*توصل|مناطق التوصيل/i.test(String(f?.q || "")))) {
+    const at = faqs.findIndex((f: any) => /how long.*deliver/i.test(String(f?.q || "")));
+    const next = [...faqs];
+    next.splice(at < 0 ? next.length : at, 0, WHERE_FAQ);
+    await pool.query("UPDATE settings SET value = $1::jsonb WHERE key = 'faqs'", [JSON.stringify(next)]);
+  }
+  await pool.query(
+    `INSERT INTO settings (key, value) VALUES ($1, '"v1"'::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    [SEO_MARK],
+  );
   cache = null;
 }

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
 import type { ArtKind, Banner, Brand, Bundle, Product, Settings } from "@shared/types";
 import { ProductArt } from "@/components/brand/ProductArt";
 import { Lipstick3D } from "@/components/three/Lipstick3D";
@@ -17,6 +17,7 @@ import { SetCard } from "@/components/product/SetCard";
 import { VictoriasSecret } from "@/components/home/VictoriasSecret";
 import { FragranceBlock } from "@/components/home/FragranceBlock";
 import { RowBar } from "@/components/ui/RowBar";
+import { AREAS, HUB, areaPath } from "@shared/areas";
 
 export default function Home() {
   usePageTitle();
@@ -114,6 +115,8 @@ export default function Home() {
           {settings.banners.slice(0, 4).map((b, i) => <BannerCard key={i} banner={b} flip={i % 2 === 1} />)}
         </section>
       )}
+
+      <DeliveryRibbon />
 
     </div>
   );
@@ -302,6 +305,25 @@ function Arrow({ flip }: { flip?: boolean }) {
         <path pathLength={100} d="M2 29 L10 40 L19 31" />
       </g>
     </svg>
+  );
+}
+
+/** Every city we deliver to, drifting past. Each name opens that city's own page. */
+function DeliveryRibbon() {
+  return (
+    <section aria-label="Where we deliver" className="relative">
+      <div className="wrap mb-4 flex items-center justify-between gap-4">
+        <p className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.16em] text-ink-mute"><MapPin size={15} className="text-pink" />We deliver to</p>
+        <Link href={areaPath(HUB)} className="group flex shrink-0 items-center gap-1.5 whitespace-nowrap py-1 text-[13.5px] font-semibold text-pink sm:text-[14px]">Prices and times<ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></Link>
+      </div>
+      <Marquee pace={38} className="border-y border-ink/10 bg-white py-4 sm:py-5">
+        {AREAS.map((c) => (
+          <Link key={c.slug} href={areaPath(c)} className="group flex items-center gap-6 pr-6 font-display text-[1.7rem] font-semibold italic leading-none text-ink transition-colors hover:text-pink sm:gap-8 sm:pr-8 sm:text-[2.4rem]">
+            {c.name}<span className="h-2 w-2 shrink-0 rotate-45 bg-pink transition-transform duration-300 group-hover:rotate-[225deg]" />
+          </Link>
+        ))}
+      </Marquee>
+    </section>
   );
 }
 

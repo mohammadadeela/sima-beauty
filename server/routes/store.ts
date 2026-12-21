@@ -8,6 +8,7 @@ import { listProducts, PRODUCT_SELECT } from "../catalog";
 import { buildQuote } from "../pricing";
 import { rankBagSuggestions } from "../bagSuggest";
 import { bundlesWithProduct, loadBundles } from "../bundles";
+import { sendOrderEmail } from "../mail";
 
 export const store = Router();
 
@@ -229,6 +230,11 @@ store.post("/orders", writeLimit, async (req, res) => {
       return { orderNumber, total: quote.total };
     });
     res.json(order);
+    // The shop gets an email about the new order. It goes out after the customer has her
+    // answer, so a slow or broken mailbox can never hold up or fail a checkout.
+    void loadOrders("WHERE o.order_number = $1", [order.orderNumber], 1)
+      .then(([saved]) => (saved ? sendOrderEmail(saved) : undefined))
+      .catch((err) => console.error("[mail]", err?.message || err));
   } catch (err: any) {
     if (err.status) return res.status(err.status).json({ message: err.message });
     throw err;

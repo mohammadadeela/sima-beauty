@@ -11,9 +11,12 @@ import { WelcomeOffer } from "./WelcomeOffer";
 
 /** Sets the browser tab title for a page. */
 export function usePageTitle(title?: string) {
+  // The home page carries the search title the admin set (the server already wrote it into the page).
+  const home = useBootstrap().data?.settings.seoTitle;
   useEffect(() => {
-    document.title = title ? `${title} | Sima Beauty` : "Sima Beauty | Original makeup from the brands you love";
-  }, [title]);
+    if (title) document.title = `${title} | Sima Beauty`;
+    else if (home) document.title = home;
+  }, [title, home]);
 }
 
 export function StoreLayout({ children }: { children: ReactNode }) {
