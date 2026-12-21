@@ -42,7 +42,7 @@ export function Footer() {
   return (
     <footer className="mt-auto bg-ink text-milk">
       {s.perks.length > 0 && (
-        <Marquee speed={38} className="bg-pink py-2.5">
+        <Marquee pace={32} className="bg-pink py-2.5">
           {s.perks.map((p) => (
             <span key={p} className="flex items-center gap-8 pr-8 text-[15px] font-medium">{p}<span className="h-1.5 w-1.5 rotate-45 bg-gold-light" /></span>
           ))}

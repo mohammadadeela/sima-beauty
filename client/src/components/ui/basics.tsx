@@ -1,16 +1,32 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, Minus, Plus, TriangleAlert, X } from "lucide-react";
 import { cx } from "@/lib/format";
 import { useUi } from "@/lib/store";
 
-/** Endless sideways ticker. Children are repeated so the loop has no seam. */
-export function Marquee({ children, speed = 30, className, reverse }: { children: ReactNode; speed?: number; className?: string; reverse?: boolean }) {
+/**
+ * Endless sideways ticker. Children are repeated so the loop has no seam.
+ * `pace` is how fast it moves in pixels a second, the same on every screen and
+ * however long the content is (a long list of brands no longer races by).
+ */
+export function Marquee({ children, pace = 30, className, reverse }: { children: ReactNode; pace?: number; className?: string; reverse?: boolean }) {
+  const first = useRef<HTMLDivElement>(null);
+  const [secs, setSecs] = useState(40);
+  useEffect(() => {
+    const el = first.current;
+    if (!el) return;
+    // the track moves by half its length (two of the four copies) each loop
+    const measure = () => { const w = el.offsetWidth; if (w) setSecs(Math.max(8, (2 * w) / pace)); };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [pace]);
   return (
     <div className={cx("marquee overflow-hidden", className)}>
-      <div className="marquee-track animate-marquee" style={{ ["--marquee-speed" as any]: `${speed}s`, animationDirection: reverse ? "reverse" : undefined }}>
+      <div className="marquee-track animate-marquee" style={{ ["--marquee-speed" as any]: `${secs}s`, animationDirection: reverse ? "reverse" : undefined }}>
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="flex shrink-0 items-center" aria-hidden={i > 0}>{children}</div>
+          <div key={i} ref={i === 0 ? first : undefined} className="flex shrink-0 items-center" aria-hidden={i > 0}>{children}</div>
         ))}
       </div>
     </div>

@@ -132,8 +132,8 @@ function BrandWall({ brands }: { brands: Brand[] }) {
         <div className="wrap mt-6 flex flex-wrap justify-center gap-y-3">{brands.map(tile)}</div>
       ) : (
         <div className="relative mt-6 space-y-3 sm:space-y-4">
-          <Marquee speed={Math.max(40, half * 7)}>{brands.slice(0, half).map(tile)}</Marquee>
-          <Marquee speed={Math.max(46, half * 8)} reverse>{brands.slice(half).map(tile)}</Marquee>
+          <Marquee pace={30}>{brands.slice(0, half).map(tile)}</Marquee>
+          <Marquee pace={26} reverse>{brands.slice(half).map(tile)}</Marquee>
           <div className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-milk sm:w-24" />
           <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-milk sm:w-24" />
         </div>
@@ -151,7 +151,7 @@ function ValueSets({ products }: { products: Product[] }) {
   const slide = (dir: number) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.8, behavior: "smooth" });
   return (
     <section className="relative overflow-hidden bg-[linear-gradient(180deg,#FFF6FA_0%,#FCE3EE_50%,#FFF6FA_100%)] py-10 sm:py-14">
-      <Marquee speed={60} className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none opacity-[.07] max-sm:hidden">
+      <Marquee pace={22} className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none opacity-[.07] max-sm:hidden">
         {["Value sets", "More in one box", "Value sets", "Pay less"].map((w, i) => (
           <span key={i} className="whitespace-nowrap pr-12 font-display text-[7rem] font-semibold italic leading-none text-[#B3125C] sm:text-[11rem]">{w}</span>
         ))}
@@ -345,7 +345,7 @@ function Hero({ settings, brands }: { settings: Settings; brands: string[] }) {
       </div>
 
       {brands.length > 0 && (
-        <Marquee speed={40} className="absolute inset-x-0 bottom-0 border-t border-milk/15 bg-black/25 py-3 backdrop-blur-md">
+        <Marquee pace={34} className="absolute inset-x-0 bottom-0 border-t border-milk/15 bg-black/25 py-3 backdrop-blur-md">
           {brands.map((b) => (
             <span key={b} className="flex items-center gap-10 pr-10 font-display text-lg italic text-milk/90">{b}<span className="h-1.5 w-1.5 rotate-45 bg-gold-light" /></span>
           ))}

@@ -24,7 +24,7 @@ export function Announcement() {
   return (
     <div className="relative z-[60] h-9 overflow-hidden bg-pink text-[13px] font-medium text-white">
       {/* phone: the messages run across, so long ones are never cut off */}
-      <Marquee speed={Math.max(28, (items.join("").length * 7.2 + items.length * 48) / 14)} className="flex h-full items-center sm:hidden">
+      <Marquee pace={28} className="flex h-full items-center sm:hidden">
         {items.map((m, n) => (
           <span key={n} className="flex items-center gap-6 whitespace-nowrap pr-6">{m}<span className="h-1.5 w-1.5 rotate-45 bg-white/70" /></span>
         ))}
