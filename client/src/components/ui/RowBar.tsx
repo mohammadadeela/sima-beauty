@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { cx } from "@/lib/format";
 
 /**
@@ -7,24 +7,39 @@ import { cx } from "@/lib/format";
  * plain that there is more to swipe to. On a phone the row also gives one small
  * nudge the first time it comes into view, the way a hand would show it moves.
  * Shows nothing when everything already fits.
+ *
+ * The thumb follows the finger exactly: it is moved straight on the screen, once
+ * per frame, with a GPU transform and no easing, never through React state (a
+ * re-render on every scroll event is what made it lag behind on phones).
  */
 export function RowBar({ row, dark, className }: { row: RefObject<HTMLElement | null>; dark?: boolean; className?: string }) {
-  const [s, setS] = useState({ show: false, w: 1, x: 0 });
+  const thumb = useRef<HTMLDivElement>(null);
+  const [show, setShow] = useState(false);
 
   useEffect(() => {
     const el = row.current;
     if (!el) return;
-    const update = () => {
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
       const max = el.scrollWidth - el.clientWidth;
-      const w = Math.min(1, el.clientWidth / Math.max(1, el.scrollWidth));
-      setS({ show: max > 8, w, x: max > 0 ? (el.scrollLeft / max) * (1 - w) : 0 });
+      const scrollable = max > 8;
+      setShow((s) => (s === scrollable ? s : scrollable)); // only when it changes
+      const t = thumb.current;
+      if (!t || !scrollable) return;
+      const w = Math.min(1, el.clientWidth / el.scrollWidth);
+      const p = Math.min(1, Math.max(0, el.scrollLeft / max));
+      t.style.width = `${w * 100}%`;
+      // translateX in % of the thumb's own width: travel the free part of the track
+      t.style.transform = `translate3d(${((p * (1 - w)) / w) * 100}%, 0, 0)`;
     };
-    update();
-    el.addEventListener("scroll", update, { passive: true });
-    const ro = new ResizeObserver(update);
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(paint); };
+    paint();
+    el.addEventListener("scroll", onScroll, { passive: true });
+    const ro = new ResizeObserver(onScroll);
     ro.observe(el);
-    const mo = new MutationObserver(update);
-    mo.observe(el, { childList: true, subtree: false });
+    const mo = new MutationObserver(onScroll);
+    mo.observe(el, { childList: true });
 
     let hinted = false;
     const io = new IntersectionObserver(([e]) => {
@@ -40,13 +55,20 @@ export function RowBar({ row, dark, className }: { row: RefObject<HTMLElement | 
     }, { threshold: 0.55 });
     io.observe(el);
 
-    return () => { el.removeEventListener("scroll", update); ro.disconnect(); mo.disconnect(); io.disconnect(); };
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      el.removeEventListener("scroll", onScroll);
+      ro.disconnect(); mo.disconnect(); io.disconnect();
+    };
   }, [row]);
 
-  if (!s.show) return null;
+  // the thumb is painted again as soon as it appears
+  useEffect(() => { if (show) row.current?.dispatchEvent(new Event("scroll")); }, [show, row]);
+
+  if (!show) return null;
   return (
     <div className={cx("mx-auto mt-4 h-[3px] w-28 overflow-hidden rounded-full sm:mt-5 sm:w-44", dark ? "bg-milk/20" : "bg-ink/10", className)} aria-hidden>
-      <div className="h-full rounded-full bg-pink transition-[margin-left] duration-150 ease-out" style={{ width: `${s.w * 100}%`, marginLeft: `${s.x * 100}%` }} />
+      <div ref={thumb} className="h-full rounded-full bg-pink will-change-transform" />
     </div>
   );
 }
