@@ -93,6 +93,23 @@
   100% { transform: translateY(-220px) translateX(14px) scale(1.2); opacity: 0; }
 }
 
+/* Curved arrows beside the Limited edition title (as on Lucerne): the line draws itself,
+   then the arrow dips towards the products below, fades and starts again. */
+@keyframes arrow-draw {
+  0%   { stroke-dashoffset: 100; opacity: 0; }
+  12%  { opacity: 1; }
+  55%  { stroke-dashoffset: 0; opacity: 1; }
+  88%  { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes arrow-dip {
+  0%, 55%, 100% { transform: translateY(0); }
+  70%           { transform: translateY(5px); }
+  85%           { transform: translateY(0); }
+}
+.curve-arrow { animation: arrow-dip 2.8s ease-in-out infinite; }
+.curve-arrow path { stroke-dasharray: 100; animation: arrow-draw 2.8s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   /* The slow, gentle loops still run (the owner wants the shop to feel alive on every
@@ -102,6 +119,7 @@
   .animate-floaty { animation-duration: 5s !important; animation-iteration-count: infinite !important; }
   .vs-stripes { animation-duration: 14s !important; animation-iteration-count: infinite !important; }
   .vs-gloss { animation-duration: 4.8s !important; animation-iteration-count: infinite !important; }
+  .curve-arrow, .curve-arrow path { animation-duration: 2.8s !important; animation-iteration-count: infinite !important; }
 }
 
 /* The hero repaints itself in the chosen lipstick shade. Registering the

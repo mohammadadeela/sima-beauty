@@ -292,14 +292,15 @@ function LimitedEdition({ products }: { products: Product[] }) {
 
 /** A hand-drawn arrow curling down towards the products; it draws itself in, then sways. */
 function Arrow({ flip }: { flip?: boolean }) {
+  // as on Lucerne: the line draws itself, the arrow dips towards the products, fades, and again
   return (
-    <motion.svg viewBox="0 0 64 48" fill="none" aria-hidden className="h-6 w-8 shrink-0 text-pink sm:h-10 sm:w-14"
-      style={{ scaleX: flip ? -1 : 1 }} animate={{ y: [0, 4, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut", delay: 1.4 }}>
-      <motion.path d="M58 8 C 34 2, 12 10, 10 38" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"
-        initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 0.9, delay: 0.3, ease: "easeInOut" }} />
-      <motion.path d="M2 29 L10 40 L19 31" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"
-        initial={{ pathLength: 0, opacity: 0 }} whileInView={{ pathLength: 1, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 0.35, delay: 1.15 }} />
-    </motion.svg>
+    <svg viewBox="0 0 64 48" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden
+      className="h-6 w-8 shrink-0 text-pink sm:h-10 sm:w-14" style={flip ? { transform: "scaleX(-1)" } : undefined}>
+      <g className="curve-arrow">
+        <path pathLength={100} d="M58 8 C 34 2, 12 10, 10 38" />
+        <path pathLength={100} d="M2 29 L10 40 L19 31" />
+      </g>
+    </svg>
   );
 }
 
