@@ -18,11 +18,6 @@ const NOTES = [
   { name: "Plum", hex: "#5E2A84" },
   { name: "Oud", hex: "#6E1A33" },
 ];
-/** a softer tint of a note, for the lotion beside the flacon (so its dark print still reads) */
-const soft = (hex: string, k = 0.5) => {
-  const n = parseInt(hex.slice(1), 16), mix = (c: number) => Math.round(c + (255 - c) * k);
-  return `rgb(${mix(n >> 16)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
-};
 /** where each note floats around the bottle (percent of the stage) */
 const SPOTS = [
   { l: "6%", t: "18%" }, { l: "70%", t: "10%" }, { l: "78%", t: "46%" },
@@ -76,7 +71,7 @@ export function FragranceBlock({ category, subs }: { category: Category; subs: C
 
             {/* a body lotion of the same scent standing behind, as in a brand's campaign shot */}
             <div className="absolute left-1/2 top-1/2 hidden h-[170px] -translate-x-[115%] -translate-y-[38%] opacity-95 sm:block sm:h-[215px]">
-              <ProductArt kind="lotion" color={soft(NOTES[(n + 1) % NOTES.length].hex)} className="h-full -rotate-6 drop-shadow-[0_20px_24px_rgba(45,15,36,.18)]" />
+              <ProductArt kind="lotion" color={NOTES[(n + 1) % NOTES.length].hex} className="h-full -rotate-6 drop-shadow-[0_20px_24px_rgba(45,15,36,.18)]" />
             </div>
 
             {/* the bottle, with mist rising from its cap */}

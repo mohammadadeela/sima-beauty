@@ -163,7 +163,7 @@ export const STILLS: Record<ArtKind, () => Still> = {
       mesh(cylinder(0.7, 6.5, 7.05, 0.06), champagne("polished")),
       mesh(cylinder(0.2, 7.0, 8.2, 0.02), plum()),
       head, nozzle,
-      printLabel({ radius: 1.432, y0: 1.6, y1: 4.7, center: 28 * DEG, arc: 1.7, run: "around", size: 1.75, logoAt: 0.35, ink: INK,
+      printLabel({ radius: 1.432, y0: 1.6, y1: 4.7, center: 28 * DEG, arc: 1.7, run: "around", size: 1.75, logoAt: 0.35, ink: "foil",
         lines: [{ text: "BODY LOTION", at: -0.55, height: 0.13, spacing: 0.45 }] }),
     );
     root.rotation.y = -28 * DEG;

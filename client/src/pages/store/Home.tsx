@@ -47,7 +47,22 @@ export default function Home() {
       <section className="wrap">
         <SectionHead title="Shop by category" href="/shop" action="See everything" />
         {/* rows always come out full on a computer: 10 categories as 5 + 5, 8 as 4 + 4 */}
-        <div className="mt-6 grid grid-cols-3 gap-2.5 sm:gap-4 lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))]" style={{ ["--cols" as any]: tileCols(mains.length) }}>
+        {/* phone: round thumbnails, five to a row, every category in view at once */}
+        <div className="mt-5 flex flex-wrap justify-center gap-y-4 sm:hidden">
+          {mains.map((c, i) => (
+            <Reveal key={c.id} delay={Math.min(i, 9) * 0.03} className="w-1/5 px-1">
+              <Link href={`/shop?category=${c.slug}`} className="group flex flex-col items-center gap-1.5 text-center">
+                <span className="relative flex aspect-square w-full max-w-[66px] items-center justify-center overflow-hidden rounded-full shadow-[0_8px_18px_-10px_rgba(45,15,36,.45)] ring-2 ring-white transition-transform duration-300 group-active:scale-95" style={{ background: c.color }}>
+                  {c.image
+                    ? <img src={c.image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    : <ProductArt kind={c.art} className="!block h-[84%]" />}
+                </span>
+                <span className="w-full truncate text-[11.5px] font-semibold leading-tight text-ink">{c.name}</span>
+              </Link>
+            </Reveal>
+          ))}
+        </div>
+        <div className="mt-6 hidden grid-cols-3 gap-2.5 sm:grid sm:gap-4 lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))]" style={{ ["--cols" as any]: tileCols(mains.length) }}>
           {mains.map((c, i) => {
             // on 3 across: a lone last tile becomes a wide one, a pair shares the row 1 : 2
             const left = mains.length % 3, last = i === mains.length - 1;
