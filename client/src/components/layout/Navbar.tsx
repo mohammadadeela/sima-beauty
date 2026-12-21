@@ -66,7 +66,7 @@ export function Navbar({ overHero }: { overHero: boolean }) {
 
   return (
     <header
-      className={cx("sticky top-0 z-50 transition-[background,box-shadow] duration-300", light ? "bg-transparent" : "bg-milk/95 shadow-[0_1px_0_rgba(38,16,28,.08)] sm:bg-milk/90 sm:backdrop-blur-xl")}
+      className={cx("sticky top-0 z-50 transition-[background,box-shadow] duration-300", light ? "bg-transparent" : "bg-milk shadow-[0_1px_0_rgba(38,16,28,.08)] sm:bg-milk/90 sm:backdrop-blur-xl")}
       onMouseLeave={() => setMega(false)}
     >
       <div className="wrap grid h-16 grid-cols-[1fr_auto_1fr] items-center lg:h-[72px]">

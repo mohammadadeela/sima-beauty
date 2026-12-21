@@ -1,6 +1,7 @@
 import type { BundleLine, CartLine, DiscountCode, Quote, Settings } from "@shared/types";
 import { q, one } from "./db";
 import { loadBundles } from "./bundles";
+import { deliveryOfferOn, deliverySaving } from "@shared/delivery";
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -119,11 +120,15 @@ export async function buildQuote(
   const afterDiscounts = round(subtotal - bundleDiscount - codeDiscount);
 
   // Delivery
+  // Delivery: over the offer amount each area gets what the admin set (free, an amount off, or nothing)
   const zone = settings.zones.find((z) => z.id === input.zoneId);
-  const freeActive = settings.freeShippingOn && settings.freeShippingOver > 0;
-  const freeShipping = freeActive && anything && afterDiscounts >= settings.freeShippingOver;
+  const freeActive = deliveryOfferOn(settings);
+  const deliveryUnlocked = freeActive && anything && afterDiscounts >= settings.freeShippingOver;
   const toFreeShipping = freeActive && anything ? Math.max(round(settings.freeShippingOver - afterDiscounts), 0) : 0;
-  const shipping = !zone || freeShipping ? 0 : zone.price;
+  const shippingFull = zone ? round(zone.price) : 0;
+  const shippingDiscount = zone && deliveryUnlocked ? round(deliverySaving(zone)) : 0;
+  const shipping = round(Math.max(shippingFull - shippingDiscount, 0));
+  const freeShipping = !!zone && shippingDiscount > 0 && shipping === 0;
 
   // Free gift
   const giftActive = settings.giftOn && settings.giftOver > 0 && !!settings.giftText;
@@ -132,7 +137,7 @@ export async function buildQuote(
 
   return {
     bundles, lines, itemCount, subtotal, bundleDiscount, codeDiscount, discountCode, codeError,
-    shipping, freeShipping, toFreeShipping, gift, toGift, toBundle,
+    shipping, shippingFull, shippingDiscount, deliveryUnlocked, freeShipping, toFreeShipping, gift, toGift, toBundle,
     total: round(afterDiscounts + shipping), removed,
   };
 }

@@ -202,3 +202,9 @@ video:not([controls])::-webkit-media-controls-enclosure {
 }
 
 @keyframes tag-shine { 0%, 55% { background-position: 100% 0; } 85%, 100% { background-position: 0 0; } }
+
+/* Phones: iOS zooms into any field with text under 16px and the page then looks too wide.
+   16px keeps the page still while typing. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+}

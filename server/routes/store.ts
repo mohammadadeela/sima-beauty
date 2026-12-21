@@ -130,10 +130,10 @@ store.post("/orders", writeLimit, async (req, res) => {
       }
       const { rows } = await client.query(
         `INSERT INTO orders (order_number, user_id, customer_name, phone, email, city, address, notes, zone_name,
-           subtotal, bundle_discount, code_discount, discount_code, shipping, total, gift)
-         VALUES ('tmp-' || gen_random_uuid(), $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id`,
+           subtotal, bundle_discount, code_discount, discount_code, shipping, shipping_discount, total, gift)
+         VALUES ('tmp-' || gen_random_uuid(), $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id`,
         [req.user?.id ?? null, data.customerName, data.phone, data.email, data.city, data.address, data.notes, zone.name,
-         quote.subtotal, quote.bundleDiscount, quote.codeDiscount, quote.discountCode, quote.shipping, quote.total, quote.gift],
+         quote.subtotal, quote.bundleDiscount, quote.codeDiscount, quote.discountCode, quote.shipping, quote.shippingDiscount, quote.total, quote.gift],
       );
       const id: number = rows[0].id;
       const orderNumber = `SB-${10000 + id}`;

@@ -3,6 +3,7 @@ import type { Product } from "@shared/types";
 import { one, q } from "./db";
 import { getSettings } from "./settings";
 import { loadBundles } from "./bundles";
+import { deliveryOfferOn, deliverySaving, offerSummary } from "@shared/delivery";
 import { listProducts, PRODUCT_SELECT } from "./catalog";
 
 /**
@@ -108,7 +109,7 @@ async function headFor(req: Request, site: string): Promise<Head> {
       path, image: b.image || b.items[0]?.image || undefined,
     };
   }
-  if (path === "/offers") return { title: `Offers and sale | ${name}`, description: `The latest offers on original makeup at ${name}. Free delivery on orders over ${s.currency}${s.freeShippingOver}.`, path };
+  if (path === "/offers") return { title: `Offers and sale | ${name}`, description: `The latest offers on original makeup at ${name}.${deliveryOfferOn(s) && offerSummary(s).free.length ? ` Free delivery on orders over ${s.currency}${s.freeShippingOver}${offerSummary(s).off.length ? `, ${offerSummary(s).off.map((z) => `${z.name} ${s.currency}${deliverySaving(z)} off`).join(", ")}` : ""}.` : ""}`, path };
   const help = /^\/help(?:\/(\w+))?$/.exec(path);
   if (help) {
     const tab = help[1] && HELP[help[1]] ? help[1] : "delivery";

@@ -6,6 +6,7 @@ import { Accordion, Spinner } from "@/components/ui/basics";
 import { usePageTitle } from "@/components/layout/StoreLayout";
 import { api } from "@/lib/api";
 import { cx, money, whatsappLink } from "@/lib/format";
+import { deliveryOfferOn, deliverySaving, offerPrice, offerSummary } from "@shared/delivery";
 import { useSettings } from "@/lib/queries";
 import { toast } from "@/lib/store";
 
@@ -66,10 +67,24 @@ function Delivery({ s }: { s: Settings }) {
             <p className="mt-2 text-[15.5px] font-semibold">{z.name}</p>
             <p className="price text-2xl text-pink-deep">{z.price > 0 ? money(z.price, s.currency) : "Free"}</p>
             {z.eta && <p className="text-[13px] text-ink-mute">{z.eta}</p>}
+            {deliveryOfferOn(s) && deliverySaving(z) > 0 && (
+              <p className="mt-2 inline-flex rounded-full bg-blush-soft px-3 py-1 text-[12px] font-semibold text-pink-deep">
+                {offerPrice(z) === 0 ? "Free" : `${money(deliverySaving(z), s.currency)} off`} over {money(s.freeShippingOver, s.currency)}
+              </p>
+            )}
           </div>
         ))}
       </div>
-      {s.freeShippingOn && <p className="rounded-3xl bg-pink px-5 py-4 text-center font-display text-xl font-semibold italic text-white">Free delivery on orders over {money(s.freeShippingOver, s.currency)}</p>}
+      {deliveryOfferOn(s) && offerSummary(s).any && (
+        <p className="rounded-3xl bg-pink px-5 py-4 text-center font-display text-xl font-semibold italic text-white">
+          {offerSummary(s).free.length ? "Free delivery" : `${money(deliverySaving(offerSummary(s).off[0]), s.currency)} off delivery`} on orders over {money(s.freeShippingOver, s.currency)}
+          {offerSummary(s).free.length > 0 && offerSummary(s).off.length > 0 && (
+            <span className="mt-1 block font-sans text-[13px] font-medium not-italic text-white/85">
+              {offerSummary(s).off.map((z) => `${z.name}: ${money(deliverySaving(z), s.currency)} off delivery`).join(" · ")}
+            </span>
+          )}
+        </p>
+      )}
       <Lines title="Delivery" items={s.shippingPolicy} />
       <Lines title="All sales are final" items={s.exchangePolicy} />
       {s.policyNote && <p className="rounded-3xl bg-blush-soft px-5 py-4 text-[14.5px] text-ink-soft">{s.policyNote}</p>}

@@ -63,7 +63,8 @@ export function OrderView({ order, currency }: { order: Order; currency: string 
           <div className="flex justify-between"><dt className="text-ink-soft">Subtotal</dt><dd className="price">{money(order.subtotal, currency)}</dd></div>
           {order.bundleDiscount > 0 && <div className="flex justify-between text-pink-deep"><dt>Bundle discount</dt><dd className="price">−{money(order.bundleDiscount, currency)}</dd></div>}
           {order.codeDiscount > 0 && <div className="flex justify-between text-pink-deep"><dt>Code {order.discountCode}</dt><dd className="price">−{money(order.codeDiscount, currency)}</dd></div>}
-          <div className="flex justify-between"><dt className="text-ink-soft">Delivery</dt><dd className="price">{order.shipping > 0 ? money(order.shipping, currency) : "Free"}</dd></div>
+          <div className="flex items-baseline justify-between gap-3"><dt className="text-ink-soft">Delivery</dt><dd className="price">{order.shippingDiscount > 0 && <s className="me-1.5 text-[13px] font-normal text-ink-mute">{money(order.shipping + order.shippingDiscount, currency)}</s>}{order.shipping > 0 ? money(order.shipping, currency) : "Free"}</dd></div>
+          {order.shippingDiscount > 0 && order.shipping > 0 && <div className="flex justify-between text-[13px] text-pink-deep"><dt>Delivery offer</dt><dd className="price">−{money(order.shippingDiscount, currency)}</dd></div>}
           {order.gift && <div className="flex justify-between text-pink-deep"><dt>{order.gift}</dt><dd>Included</dd></div>}
           <div className="mt-1 flex items-baseline justify-between border-t border-ink/10 pt-2"><dt className="font-semibold">Total, cash on delivery</dt><dd className="price text-xl">{money(order.total, currency)}</dd></div>
         </dl>

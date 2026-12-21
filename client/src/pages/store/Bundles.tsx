@@ -125,7 +125,7 @@ export function BundlePage() {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-ink/10 bg-milk/95 px-4 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-ink/10 bg-milk/95 px-4 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 sm:backdrop-blur-xl lg:hidden">
         <p className="price shrink-0 text-[1.2rem] leading-none">{money(b.price, cur)}{b.value > b.price && <s className="mt-0.5 block text-[12px] font-normal text-ink-mute">{money(b.value, cur)}</s>}</p>
         <button onClick={buy} disabled={soldOut} className="btn-pink flex-1 px-4">{soldOut ? "Sold out" : added ? "Added to bag" : <><ShoppingBag size={18} />Add the bundle</>}</button>
       </div>

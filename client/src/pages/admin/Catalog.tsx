@@ -41,11 +41,11 @@ export default function Catalog() {
         <Card title={t("Categories")} action={<button onClick={() => setCat({ name: "", image: null, color: TILE_COLORS[0], art: "lipstick", sortOrder: mains.length, isActive: true, parentId: null })} className="btn-pink btn-sm"><Plus size={15} />{t("Add category")}</button>}>
           <ul className="grid gap-2">
             {ordered.map((c) => (
-              <li key={c.id} className={cx("flex items-center gap-3 rounded-2xl p-2", c.parentId ? "ms-8 bg-white ring-1 ring-ink/[.06]" : "bg-blush-soft/60")}>
+              <li key={c.id} className={cx("flex min-w-0 items-center gap-1.5 rounded-2xl p-2 sm:gap-3", c.parentId ? "ms-5 bg-white sm:ms-8 ring-1 ring-ink/[.06]" : "bg-blush-soft/60")}>
                 <span className={cx("flex shrink-0 items-center justify-center overflow-hidden rounded-xl", c.parentId ? "h-10 w-10" : "h-14 w-14")} style={{ background: c.color }}>
                   {c.image ? <img src={c.image} alt="" className="h-full w-full object-cover" /> : <ProductArt kind={c.art} className="h-12" />}
                 </span>
-                <span className="min-w-0 flex-1"><span className="block font-semibold">{c.name}</span><span className="text-[12.5px] text-ink-mute">{t.n(c.productCount ?? 0, "{n} product", "{n} products")}</span></span>
+                <span className="min-w-0 flex-1 ps-1 sm:ps-0"><span className="block truncate font-semibold">{c.name}</span><span className="text-[12.5px] text-ink-mute">{t.n(c.productCount ?? 0, "{n} product", "{n} products")}</span></span>
                 {!c.isActive && <Badge tone="grey">{t("Hidden")}</Badge>}
                 {!c.parentId && (
                   <button onClick={() => setCat({ name: "", image: null, color: c.color, art: c.art, sortOrder: categories.filter((x) => x.parentId === c.id).length, isActive: true, parentId: c.id })}

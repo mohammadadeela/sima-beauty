@@ -121,7 +121,7 @@ export interface Order {
   city: string; address: string; notes: string;
   zoneName: string;
   subtotal: number; bundleDiscount: number; codeDiscount: number;
-  discountCode: string; shipping: number; total: number;
+  discountCode: string; shipping: number; shippingDiscount: number; total: number;
   gift: string; status: OrderStatus; adminNote: string; createdAt: string;
   items: OrderItem[];
 }
@@ -132,7 +132,9 @@ export interface DiscountCode {
   expiresAt: string | null; isActive: boolean;
 }
 
-export interface Zone { id: string; name: string; price: number; eta: string }
+export type ZoneOfferKind = "free" | "off" | "none";
+/** offer: what this area gets once the delivery offer is unlocked (missing = free, or ₪30 off for the Interior). */
+export interface Zone { id: string; name: string; price: number; eta: string; offer?: ZoneOfferKind; offerOff?: number }
 export interface Faq { q: string; a: string }
 export interface Banner { title: string; text: string; cta: string; link: string; image: string; tone: "pink" | "ink" | "blush" | "gold" }
 export interface HeroShade { name: string; hex: string }
@@ -247,6 +249,13 @@ export interface Quote {
   discountCode: string;
   codeError: string;
   shipping: number;
+  /** Normal delivery price of the chosen area, before the offer. */
+  shippingFull: number;
+  /** What the delivery offer took off. */
+  shippingDiscount: number;
+  /** The spend reached the delivery offer. */
+  deliveryUnlocked: boolean;
+  /** Delivery ended up free because of the offer. */
   freeShipping: boolean;
   toFreeShipping: number;
   gift: string;

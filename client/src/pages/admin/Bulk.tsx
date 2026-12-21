@@ -111,10 +111,10 @@ export default function Bulk() {
         {[
           { n: 1, label: t("Photos"), on: items.length > 0 },
           { n: 2, label: t("AI fills"), on: items.some((i) => i.status === "filled") },
-          { n: 3, label: t("Check and publish"), on: filledReady.length > 0 },
+          { n: 3, label: t("Check and publish"), short: t("Publish"), on: filledReady.length > 0 },
         ].map((s) => (
-          <li key={s.n} className={cx("flex items-center justify-center gap-2 rounded-full px-2 py-2.5 transition", s.on ? "bg-pink text-white" : "bg-white text-ink-mute")}>
-            <span className={cx("flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px]", s.on ? "bg-white text-pink" : "bg-blush text-ink-soft")}>{s.on ? <Check size={12} strokeWidth={3} /> : s.n}</span>{s.label}
+          <li key={s.n} className={cx("flex min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-2.5 leading-tight transition sm:gap-2", s.on ? "bg-pink text-white" : "bg-white text-ink-mute")}>
+            <span className={cx("flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px]", s.on ? "bg-white text-pink" : "bg-blush text-ink-soft")}>{s.on ? <Check size={12} strokeWidth={3} /> : s.n}</span>{"short" in s && s.short ? <><span className="sm:hidden">{s.short}</span><span className="hidden sm:inline">{s.label}</span></> : s.label}
           </li>
         ))}
       </ol>

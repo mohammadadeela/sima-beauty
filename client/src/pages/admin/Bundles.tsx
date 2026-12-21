@@ -40,10 +40,10 @@ export default function Bundles() {
           <p className="mt-2 text-[14px] text-ink-mute">{t("Ideas: a full lip look (liner, lipstick, gloss), a skincare routine, a makeup and skincare gift set.")}</p>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {bundles.map((b) => (
-            <article key={b.id} className="flex gap-4 rounded-3xl bg-white p-3 shadow-soft">
-              <div className="relative h-32 w-28 shrink-0 overflow-hidden rounded-2xl bg-blush-soft [--fan-r:7deg] [--fan-x:24%]"><BundleFan items={b.items} image={b.image} /></div>
+            <article key={b.id} className="flex min-w-0 gap-3 rounded-3xl bg-white p-3 shadow-soft sm:gap-4">
+              <div className="relative h-28 w-24 shrink-0 sm:h-32 sm:w-28 overflow-hidden rounded-2xl bg-blush-soft [--fan-r:7deg] [--fan-x:24%]"><BundleFan items={b.items} image={b.image} /></div>
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex items-start gap-2">
                   <p className="min-w-0 flex-1 truncate font-semibold">{b.name}</p>

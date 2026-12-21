@@ -254,6 +254,7 @@ CREATE TABLE IF NOT EXISTS bundle_items (
 );
 CREATE INDEX IF NOT EXISTS bundle_items_bundle_idx ON bundle_items(bundle_id);
 ALTER TABLE order_items ADD COLUMN IF NOT EXISTS bundle_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_discount NUMERIC(10,2) NOT NULL DEFAULT 0;
 
 -- Bulk upload: photos waiting to become products. Kept on the server, so leaving
 -- the page (or the phone browser) never loses an upload or a paid AI answer.

@@ -4,6 +4,7 @@ import { ProductGrid } from "@/components/product/ProductCard";
 import { Empty, Reveal, useCountdown } from "@/components/ui/basics";
 import { usePageTitle } from "@/components/layout/StoreLayout";
 import { money } from "@/lib/format";
+import { deliveryOfferOn, deliverySaving, offerSummary } from "@shared/delivery";
 import { useBootstrap, useBundles, useProducts } from "@/lib/queries";
 import { BundleCard } from "@/components/product/BundleCard";
 import { usePrefs } from "@/lib/store";
@@ -60,9 +61,15 @@ export function Offers() {
   const left = useCountdown(s?.dealOn ? s.dealEndsAt : undefined);
   if (!s) return null;
   const cur = s.currency;
+  const sum = offerSummary(s);
   const cards = [
     s.bundleOn && s.bundleQty > 1 && { icon: Layers, title: `Buy ${s.bundleQty}, save ${s.bundlePercent}%`, text: "Mix any products. The discount is applied in your bag." },
-    s.freeShippingOn && { icon: Truck, title: `Free delivery over ${money(s.freeShippingOver, cur)}`, text: "To every area we deliver to." },
+    deliveryOfferOn(s) && sum.any && {
+      icon: Truck,
+      title: sum.free.length ? `Free delivery over ${money(s.freeShippingOver, cur)}` : `${money(deliverySaving(sum.off[0]), cur)} off delivery over ${money(s.freeShippingOver, cur)}`,
+      text: sum.free.length && sum.off.length ? `${sum.off.map((z) => `${z.name}: ${money(deliverySaving(z), cur)} off delivery`).join(" · ")}.`
+        : sum.allFree ? "To every area we deliver to." : `To ${[...sum.free, ...sum.off].map((z) => z.name).join(", ")}.`,
+    },
     s.giftOn && s.giftText && { icon: Gift, title: `${s.giftText} over ${money(s.giftOver, cur)}`, text: "Added to your order automatically." },
     s.welcomeOn && s.welcomeCode && { icon: Tag, title: s.welcomeTitle, text: `Use code ${s.welcomeCode} at checkout.` },
   ].filter(Boolean) as { icon: typeof Tag; title: string; text: string }[];

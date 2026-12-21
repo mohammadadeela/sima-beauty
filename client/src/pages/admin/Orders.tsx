@@ -35,7 +35,7 @@ export default function Orders() {
       <Table head={["Order", "Customer", "Area", "Items", "Total", "Status", "Placed"].map((h) => t(h))} empty={orders && !orders.length}>
         {orders?.map((o) => (
           <tr key={o.id} onClick={() => setOpenId(o.id)} className="cursor-pointer">
-            <td className="font-semibold">{o.orderNumber}</td>
+            <td className="whitespace-nowrap font-semibold">{o.orderNumber}</td>
             <td>{o.customerName}<span className="block text-[12.5px] text-ink-mute">{o.phone}</span></td>
             <td>{o.zoneName}<span className="block text-[12.5px] text-ink-mute">{o.city}</span></td>
             <td>{o.items.reduce((n, i) => n + i.qty, 0)}</td>
@@ -104,6 +104,7 @@ function OrderDetails({ order, currency }: { order: Order; currency: string }) {
         {order.bundleDiscount > 0 && <Line label={t("Bundle discount")} value={`−${money(order.bundleDiscount, currency)}`} />}
         {order.codeDiscount > 0 && <Line label={t("Code {code}", { code: order.discountCode })} value={`−${money(order.codeDiscount, currency)}`} />}
         <Line label={t("Delivery")} value={order.shipping > 0 ? money(order.shipping, currency) : t("Free")} />
+        {order.shippingDiscount > 0 && <Line label={t("Delivery offer")} value={`−${money(order.shippingDiscount, currency)} (${t("was {price}", { price: money(order.shipping + order.shippingDiscount, currency) })})`} />}
         {order.gift && <Line label={t("Free gift to pack")} value={order.gift} />}
         <div className="flex items-baseline justify-between pt-1"><dt className="font-semibold">{t("To collect in cash")}</dt><dd className="price text-2xl">{money(order.total, currency)}</dd></div>
       </dl>

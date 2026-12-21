@@ -25,7 +25,7 @@ export function PageHead({ title, hint, children }: { title: string; hint?: stri
 
 export function Card({ title, hint, children, className, action }: { title?: string; hint?: string; children: ReactNode; className?: string; action?: ReactNode }) {
   return (
-    <section className={cx("rounded-3xl bg-white p-5 shadow-soft", className)}>
+    <section className={cx("min-w-0 rounded-3xl bg-white p-5 shadow-soft", className)}>
       {(title || action) && (
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
@@ -201,11 +201,11 @@ export function useSettingsForm() {
     <AnimatePresence>
       {dirty && (
         <motion.div initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}
-          className="fixed inset-x-0 bottom-4 z-40 mx-auto flex w-[min(92%,520px)] items-center justify-between gap-3 rounded-full bg-ink py-2 pe-2 ps-6 text-milk shadow-2xl">
-          <span className="text-[14px] font-medium">{t("You have unsaved changes")}</span>
-          <span className="flex gap-1.5">
-            <button onClick={() => setDraft(saved)} className="btn btn-sm text-milk/80 hover:text-milk">{t("Discard")}</button>
-            <button onClick={save} disabled={busy} className="btn-pink btn-sm">{busy ? <Spinner className="h-4 w-4" /> : t("Save changes")}</button>
+          className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 mx-auto flex w-[min(94%,520px)] items-center justify-between gap-2 rounded-full bg-ink py-2 pe-2 ps-4 text-milk shadow-2xl sm:gap-3 sm:ps-6">
+          <span className="min-w-0 text-[13px] font-medium leading-tight sm:text-[14px]">{t("You have unsaved changes")}</span>
+          <span className="flex shrink-0 gap-1">
+            <button onClick={() => setDraft(saved)} className="btn btn-sm whitespace-nowrap px-3 text-milk/80 hover:text-milk">{t("Discard")}</button>
+            <button onClick={save} disabled={busy} className="btn-pink btn-sm whitespace-nowrap">{busy ? <Spinner className="h-4 w-4" /> : t("Save changes")}</button>
           </span>
         </motion.div>
       )}

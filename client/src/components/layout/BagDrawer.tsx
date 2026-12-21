@@ -2,22 +2,29 @@ import { useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
 import { Gift, Plus, Trash2, Truck, Layers } from "lucide-react";
-import type { Quote, Settings } from "@shared/types";
+import type { Quote, Settings, Zone } from "@shared/types";
+import { deliveryOfferOn, deliverySaving, offerPrice, offerSummary } from "@shared/delivery";
 import { ProductVisual } from "@/components/product/ProductCard";
 import { Drawer, Empty, Qty } from "@/components/ui/basics";
 import { cx, finalPrice, firstAvailable, money } from "@/lib/format";
 import { useProducts, useQuote, useSettings } from "@/lib/queries";
 import { useBag, useUi } from "@/lib/store";
 
-/** Progress bars that show how close the customer is to each reward. */
-export function Rewards({ quote, settings, compact }: { quote: Quote; settings: Settings; compact?: boolean }) {
+/** Progress bars that show how close the customer is to each reward.
+ *  zone: the delivery area picked at checkout, so the delivery row says exactly what she gets there. */
+export function Rewards({ quote, settings, compact, zone }: { quote: Quote; settings: Settings; compact?: boolean; zone?: Zone | null }) {
   const cur = settings.currency;
-  const rows: { icon: typeof Truck; done: boolean; text: string; progress: number }[] = [];
+  const rows: { icon: typeof Truck; done: boolean; text: string; progress: number; note?: string }[] = [];
   const spent = quote.subtotal - quote.bundleDiscount - quote.codeDiscount;
-  if (settings.freeShippingOn && settings.freeShippingOver > 0) {
+  const sum = offerSummary(settings);
+  if (deliveryOfferOn(settings) && sum.any && !(zone && deliverySaving(zone) === 0)) {
+    const prize = (z: Zone) => (offerPrice(z) === 0 ? "free delivery" : `${money(deliverySaving(z), cur)} off delivery`);
+    const reward = zone ? prize(zone) : sum.free.length ? "free delivery" : prize(sum.off[0]);
+    // Before an area is picked, say which areas get a discount instead of free delivery
+    const note = !zone && sum.free.length && sum.off.length ? sum.off.map((z) => `${z.name}: ${money(deliverySaving(z), cur)} off delivery`).join(" · ") : "";
     rows.push({
-      icon: Truck, done: quote.freeShipping, progress: spent / settings.freeShippingOver,
-      text: quote.freeShipping ? "You unlocked free delivery" : `Add ${money(quote.toFreeShipping, cur)} more for free delivery`,
+      icon: Truck, done: quote.deliveryUnlocked, progress: spent / settings.freeShippingOver, note,
+      text: quote.deliveryUnlocked ? `You unlocked ${reward}` : `Add ${money(quote.toFreeShipping, cur)} more for ${reward}`,
     });
   }
   if (settings.giftOn && settings.giftOver > 0 && settings.giftText) {
@@ -40,6 +47,7 @@ export function Rewards({ quote, settings, compact }: { quote: Quote; settings: 
           <p className={cx("flex items-center gap-2 text-[13px] font-medium", r.done ? "text-pink-deep" : "text-ink-soft")}>
             <r.icon size={15} className="shrink-0" />{r.text}
           </p>
+          {r.note && <p className="mt-0.5 ps-[23px] text-[11.5px] text-ink-mute">{r.note}</p>}
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white">
             <motion.div className={cx("h-full rounded-full", r.done ? "bg-pink" : "bg-gradient-to-r from-blush-deep to-pink-glow")}
               initial={false} animate={{ width: `${Math.min(Math.max(r.progress, 0.04), 1) * 100}%` }} transition={{ duration: 0.5 }} />

@@ -19,12 +19,12 @@ export default function StoreSettings() {
       <PageHead title={t("Store settings")} hint={t("Delivery prices, your contact details, and the store policies.")} />
       <div className="grid gap-4 xl:grid-cols-2">
         <Card title={t("Delivery areas and prices")} hint={t("Shoppers pick one of these at checkout.")}
-          action={<button onClick={() => set("zones", [...s.zones, { id: `zone${Date.now()}`, name: "New area", price: 20, eta: "" }])} className="btn-pink btn-sm"><Plus size={15} />{t("Add area")}</button>}>
+          action={<button onClick={() => set("zones", [...s.zones, { id: `zone${Date.now()}`, name: "New area", price: 20, eta: "" }])} className="btn-pink btn-sm shrink-0 whitespace-nowrap"><Plus size={15} />{t("Add area")}</button>}>
           <div className="grid gap-2">
             <div className="hidden grid-cols-[1fr_96px_1fr_36px] gap-2 text-[12px] font-semibold text-ink-mute sm:grid"><span>{t("Area")}</span><span>{t("Price ({currency})", { currency: s.currency })}</span><span>{t("Delivery time")}</span><span /></div>
             {s.zones.map((z, i) => (
               /* phone: the area name on its own line, price and time under it */
-              <div key={z.id} className="grid grid-cols-[96px_1fr_36px] items-center gap-2 rounded-2xl bg-blush-soft/60 p-2 sm:grid-cols-[1fr_96px_1fr_36px] sm:rounded-none sm:bg-transparent sm:p-0 [&>input:first-child]:col-span-3 sm:[&>input:first-child]:col-span-1">
+              <div key={z.id} className="grid grid-cols-[84px_minmax(0,1fr)_36px] items-center gap-2 rounded-2xl bg-blush-soft/60 p-2 sm:grid-cols-[1fr_96px_1fr_36px] sm:rounded-none sm:bg-transparent sm:p-0 [&>input:first-child]:col-span-3 sm:[&>input:first-child]:col-span-1">
                 <input className="field h-11 px-3" value={z.name} onChange={(e) => setZone(i, { name: e.target.value })} aria-label={t("Area name")} />
                 <input type="number" min={0} className="field h-11 px-3" value={z.price} onChange={(e) => setZone(i, { price: Number(e.target.value) })} aria-label={t("Price")} />
                 <input className="field h-11 px-3" value={z.eta} onChange={(e) => setZone(i, { eta: e.target.value })} placeholder="1–3 business days" aria-label={t("Delivery time")} />

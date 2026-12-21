@@ -90,7 +90,7 @@ function Details({ product, reviews, related, bundles }: { product: Product; rev
   const buyLabel = needShade ? "Pick a shade" : soldOut ? "Sold out" : added ? (
     <span className="flex animate-pop items-center gap-2"><Check size={19} />Added to bag</span>
   ) : (
-    <><ShoppingBag size={19} />Add to bag<span className="price ml-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[14px]">{money(finalPrice(product) * qty, cur)}</span></>
+    <><ShoppingBag size={19} className="shrink-0 max-[379px]:hidden" /><span className="whitespace-nowrap">Add to bag</span><span className="price ml-1 shrink-0 whitespace-nowrap rounded-full bg-white/20 px-2.5 py-0.5 text-[14px]">{money(finalPrice(product) * qty, cur)}</span></>
   );
 
 
@@ -270,9 +270,9 @@ function Details({ product, reviews, related, bundles }: { product: Product; rev
       </div>
 
       {/* Mobile buy bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-ink/10 bg-milk/95 px-4 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2.5 border-t border-ink/10 bg-milk/95 px-4 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-3 sm:gap-3 sm:backdrop-blur-xl lg:hidden">
         <Qty value={qty} max={Math.min(stock, 20) || 1} onChange={(n) => setQty(Math.max(1, n))} />
-        <button onClick={addToBag} disabled={soldOut} className="btn-pink flex-1 px-4">{buyLabel}</button>
+        <button onClick={addToBag} disabled={soldOut} className="btn-pink min-w-0 flex-1 gap-1.5 whitespace-nowrap px-3.5">{buyLabel}</button>
       </div>
     </div>
   );

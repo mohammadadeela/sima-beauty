@@ -72,7 +72,7 @@ export const DEFAULT_SETTINGS: Settings = {
   zones: [
     { id: "westBank", name: "West Bank", price: 20, eta: "1–3 business days" },
     { id: "jerusalem", name: "Jerusalem", price: 30, eta: "2–4 business days" },
-    { id: "interior", name: "Interior", price: 75, eta: "3–5 business days" },
+    { id: "interior", name: "Interior", price: 75, eta: "3–5 business days", offer: "off", offerOff: 30 },
   ],
   guestCheckout: true,
 
@@ -150,7 +150,7 @@ const settingsSchema = z.object({
   giftOn: z.boolean(), giftOver: amount, giftText: text(60),
   bundleOn: z.boolean(), bundleQty: z.number().int().min(2).max(50), bundlePercent: z.number().min(0).max(90),
   lowStockOn: z.boolean(), lowStockAt: z.number().int().min(1).max(1000),
-  zones: z.array(z.object({ id: z.string().min(1).max(40), name: text(60).min(1), price: amount, eta: text(60) })).min(1).max(20),
+  zones: z.array(z.object({ id: z.string().min(1).max(40), name: text(60).min(1), price: amount, eta: text(60), offer: z.enum(["free", "off", "none"]).optional(), offerOff: z.number().min(0).max(100_000).optional() })).min(1).max(20),
   guestCheckout: z.boolean(),
   whatsapp: text(24), phone: text(24), email: z.union([z.string().email().max(120), z.literal("")]), address: text(200), hours: text(120),
   instagram: webLink, facebook: webLink, tiktok: webLink,

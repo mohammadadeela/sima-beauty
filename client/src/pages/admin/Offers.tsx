@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import type { DiscountCode } from "@shared/types";
+import type { DiscountCode, Zone } from "@shared/types";
+import { offerPrice, zoneOffer } from "@shared/delivery";
 import { Modal } from "@/components/ui/basics";
 import { api } from "@/lib/api";
-import { money } from "@/lib/format";
+import { cx, money } from "@/lib/format";
 import { Badge, Card, confirmDelete, Field, IconBtn, NumberInput, PageHead, run, Table, Toggle, useSettingsForm } from "./ui";
 import { useT } from "./i18n";
 
@@ -38,9 +39,42 @@ export default function Offers() {
       <PageHead title={t("Offers and codes")} hint={t("Everything here is designed to make bags bigger. Switch each one on or off.")} />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title={t("Free delivery")} hint={t("A progress bar in the bag pushes shoppers to reach it.")}>
-          <Toggle on={s.freeShippingOn} onChange={(v) => set("freeShippingOn", v)} label={t("Offer free delivery")} />
+        <Card title={t("Delivery offer")} hint={t("Over the amount, each area gets what you pick here. A progress bar in the bag pushes shoppers to reach it.")} className="lg:row-span-2">
+          <Toggle on={s.freeShippingOn} onChange={(v) => set("freeShippingOn", v)} label={t("Turn on the delivery offer")} />
           <Field label={t("On orders over")} className="mt-4 max-w-[200px]"><NumberInput value={s.freeShippingOver} onChange={(n) => set("freeShippingOver", n)} prefix={cur} /></Field>
+          <p className="mb-2 mt-5 text-[13px] font-semibold text-ink-soft">{t("What each area gets")}</p>
+          <div className={cx("grid gap-2.5 transition", !s.freeShippingOn && "pointer-events-none opacity-45")}>
+            {s.zones.map((z, i) => {
+              const o = zoneOffer(z);
+              const setZone = (patch: Partial<Zone>) => set("zones", s.zones.map((x, n) => (n === i ? { ...x, offerOff: o.off, ...patch } : x)));
+              const now = offerPrice({ ...z, offer: o.kind, offerOff: o.off });
+              return (
+                <div key={z.id} className="rounded-2xl border border-ink/10 bg-milk/60 p-3">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="min-w-0 truncate text-[14.5px] font-semibold">{z.name}</p>
+                    <p className="price inline-flex shrink-0 items-baseline gap-1.5 text-[13.5px]">
+                      {now !== z.price && <s className="text-ink-mute">{money(z.price, cur)}</s>}
+                      <span className={now !== z.price ? "text-[#B3125C]" : "text-ink-soft"}>{now > 0 ? money(now, cur) : t("Free")}</span>
+                    </p>
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <div className="inline-flex rounded-full bg-white p-1 shadow-[inset_0_0_0_1px_rgba(40,10,30,0.08)]">
+                      {([["free", t("Free")], ["off", t("Amount off")], ["none", t("Normal price")]] as const).map(([k, label]) => (
+                        <button key={k} type="button" onClick={() => setZone({ offer: k })}
+                          className={cx("h-8 rounded-full px-3 text-[12.5px] font-semibold transition", o.kind === k ? "bg-[#E8257D] text-white shadow-sm" : "text-ink-soft hover:text-ink")}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    {o.kind === "off" && (
+                      <div className="w-[120px]"><NumberInput value={o.off} onChange={(n) => setZone({ offer: "off", offerOff: Math.max(0, n) })} prefix={cur} /></div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-[12.5px] text-ink-mute">{t("Area prices are changed in Store settings.")}</p>
         </Card>
 
         <Card title={t("Bundle discount")} hint={t("\"Buy any 3, save 10%\". Applied automatically in the bag.")}>
