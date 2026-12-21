@@ -28,6 +28,7 @@ export default function Home() {
   const sets = useProducts({ set: true, limit: 12 });
   const bundles = useBundles();
   const any = useProducts({ limit: 1 }); // an empty store (just launched) hides the sections that need products
+  const catRow = useRef<HTMLDivElement>(null);
   if (!data) return <div className="-mt-16 h-screen bg-ink lg:-mt-[72px]" />;
   const { settings, categories, brands } = data;
   const featuredBrands = brands.filter((b) => b.isFeatured);
@@ -47,21 +48,21 @@ export default function Home() {
       <section className="wrap">
         <SectionHead title="Shop by category" href="/shop" action="See everything" />
         {/* rows always come out full on a computer: 10 categories as 5 + 5, 8 as 4 + 4 */}
-        {/* phone: round thumbnails, five to a row, every category in view at once */}
-        <div className="mt-5 flex flex-wrap justify-center gap-y-4 sm:hidden">
-          {mains.map((c, i) => (
-            <Reveal key={c.id} delay={Math.min(i, 9) * 0.03} className="w-1/5 px-1">
-              <Link href={`/shop?category=${c.slug}`} className="group flex flex-col items-center gap-1.5 text-center">
-                <span className="relative flex aspect-square w-full max-w-[66px] items-center justify-center overflow-hidden rounded-full shadow-[0_8px_18px_-10px_rgba(45,15,36,.45)] ring-2 ring-white transition-transform duration-300 group-active:scale-95" style={{ background: c.color }}>
-                  {c.image
-                    ? <img src={c.image} alt="" loading="lazy" className="h-full w-full object-cover" />
-                    : <ProductArt kind={c.art} className="!block h-[84%]" />}
-                </span>
-                <span className="w-full truncate text-[11.5px] font-semibold leading-tight text-ink">{c.name}</span>
-              </Link>
-            </Reveal>
+        {/* phone: the same tiles as on a computer, in one row to swipe through (2½ in view) */}
+        <div ref={catRow} className="no-scrollbar -mx-4 mt-5 flex snap-x snap-mandatory gap-2.5 overflow-x-auto overflow-y-hidden scroll-smooth px-4 scroll-px-4 sm:hidden">
+          {mains.map((c) => (
+            <Link key={c.id} href={`/shop?category=${c.slug}`} className="group relative block aspect-[3/4] w-[38%] shrink-0 snap-start overflow-hidden rounded-[1.4rem]" style={{ background: c.color }}>
+              {c.image
+                ? <img src={c.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                : <ProductArt kind={c.art} className="!block mx-auto mt-[5%] h-[70%] drop-shadow-[0_14px_16px_rgba(38,16,28,.2)]" />}
+              <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-1.5 p-3">
+                <span className={cx("min-w-0 truncate font-display font-semibold leading-[1.1]", c.name.length >= 9 ? "text-[1.02rem]" : "text-[1.2rem]")}>{c.name}</span>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-milk"><ArrowUpRight size={14} /></span>
+              </span>
+            </Link>
           ))}
         </div>
+        <RowBar row={catRow} className="sm:hidden" />
         <div className="mt-6 hidden grid-cols-3 gap-2.5 sm:grid sm:gap-4 lg:grid-cols-[repeat(var(--cols),minmax(0,1fr))]" style={{ ["--cols" as any]: tileCols(mains.length) }}>
           {mains.map((c, i) => {
             // on 3 across: a lone last tile becomes a wide one, a pair shares the row 1 : 2
@@ -184,9 +185,9 @@ function ValueSets({ products }: { products: Product[] }) {
             <button className="hidden h-11 w-11 items-center justify-center rounded-full border border-ink/15 bg-white/70 transition hover:bg-ink hover:text-milk sm:flex" onClick={() => slide(1)} aria-label="Next"><ArrowRight size={18} /></button>
           </div>
         </div>
-        <div ref={row} className="no-scrollbar mt-6 flex snap-x snap-mandatory overflow-y-hidden gap-3 overflow-x-auto scroll-smooth px-4 pb-2 scroll-px-4 sm:gap-5 sm:px-6 sm:scroll-px-6 lg:px-[max(2rem,calc((100vw-1320px)/2+2rem))] lg:scroll-px-[max(2rem,calc((100vw-1320px)/2+2rem))]">
+        <div ref={row} className="no-scrollbar mt-6 flex snap-x snap-mandatory overflow-y-hidden gap-3 overflow-x-auto scroll-smooth px-4 pb-2 scroll-px-4 sm:gap-5 sm:px-6 sm:scroll-px-6 lg:mx-[max(2rem,calc((100vw-1320px)/2+2rem))] lg:px-0 lg:scroll-px-0">
           {products.map((p, i) => (
-            <Reveal key={p.id} delay={Math.min(i, 5) * 0.06} className="w-[62%] shrink-0 snap-start sm:w-[34%] lg:w-[23%]">
+            <Reveal key={p.id} delay={Math.min(i, 5) * 0.06} className="w-[62%] shrink-0 snap-start sm:w-[34%] lg:w-[calc((100%-3.75rem)/4)]">
               <SetCard product={p} />
             </Reveal>
           ))}
@@ -210,9 +211,9 @@ function BundleRow({ bundles }: { bundles: Bundle[] }) {
         </div>
         <Link href="/bundles" className="group flex items-center gap-1.5 text-[14px] font-semibold text-pink">All bundles<ArrowRight size={16} className="transition-transform group-hover:translate-x-1" /></Link>
       </div>
-      <div ref={row} className="no-scrollbar mt-6 flex snap-x snap-mandatory overflow-y-hidden gap-3 overflow-x-auto px-4 pb-2 scroll-px-4 sm:gap-5 sm:px-6 sm:scroll-px-6 lg:px-[max(2rem,calc((100vw-1320px)/2+2rem))] lg:scroll-px-[max(2rem,calc((100vw-1320px)/2+2rem))]">
+      <div ref={row} className="no-scrollbar mt-6 flex snap-x snap-mandatory overflow-y-hidden gap-3 overflow-x-auto px-4 pb-2 scroll-px-4 sm:gap-5 sm:px-6 sm:scroll-px-6 lg:mx-[max(2rem,calc((100vw-1320px)/2+2rem))] lg:px-0 lg:scroll-px-0">
         {bundles.slice(0, 8).map((b, i) => (
-          <Reveal key={b.id} delay={Math.min(i, 4) * 0.06} className="w-[78%] shrink-0 snap-start sm:w-[44%] lg:w-[31%]">
+          <Reveal key={b.id} delay={Math.min(i, 4) * 0.06} className="w-[78%] shrink-0 snap-start sm:w-[44%] lg:w-[calc((100%-2.5rem)/3)]">
             <BundleCard bundle={b} />
           </Reveal>
         ))}

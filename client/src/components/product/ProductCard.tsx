@@ -155,9 +155,9 @@ export function Rail({ title, action, products, dark }: { title: ReactNode; acti
           <button className={arrow} onClick={() => slide(1)} aria-label="Next"><ChevronRight size={20} /></button>
         </div>
       </div>
-      <div ref={ref} className="no-scrollbar mt-6 flex snap-x snap-mandatory overflow-y-hidden gap-3 overflow-x-auto scroll-smooth px-4 pb-2 scroll-px-4 sm:gap-5 sm:px-6 sm:scroll-px-6 lg:px-[max(2rem,calc((100vw-1320px)/2+2rem))] lg:scroll-px-[max(2rem,calc((100vw-1320px)/2+2rem))]">
+      <div ref={ref} className="no-scrollbar mt-6 flex snap-x snap-mandatory overflow-y-hidden gap-3 overflow-x-auto scroll-smooth px-4 pb-2 scroll-px-4 sm:gap-5 sm:px-6 sm:scroll-px-6 lg:mx-[max(2rem,calc((100vw-1320px)/2+2rem))] lg:px-0 lg:scroll-px-0">
         {(products || [...Array(5)]).map((p, i) => (
-          <div key={p?.id ?? i} className="w-[42%] shrink-0 snap-start sm:w-[30%] lg:w-[22.5%] xl:w-[19%]">
+          <div key={p?.id ?? i} className="w-[42%] shrink-0 snap-start sm:w-[30%] lg:w-[calc((100%-3.75rem)/4)] xl:w-[calc((100%-5rem)/5)]">
             {p ? <ProductCard product={p} /> : <div className="skeleton aspect-[4/6]" />}
           </div>
         ))}
