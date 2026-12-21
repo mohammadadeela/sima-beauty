@@ -74,7 +74,7 @@ export class Studio {
   private soft = softboxTexture();
   private rig: Rig;
 
-  constructor(renderer: WebGLRenderer, preset: StudioPreset, tint: Color) {
+  constructor(renderer: WebGLRenderer, preset: StudioPreset, tint: Color, private size = 256) {
     this.rig = RIGS[preset];
     this.pmrem = new PMREMGenerator(renderer);
     this.room = new ShaderMaterial({
@@ -113,7 +113,7 @@ export class Studio {
     (this.room.uniforms.uFloor.value as Color).copy(tint).multiplyScalar(floor).add(b);
     (this.room.uniforms.uTop.value as Color).copy(tint).multiplyScalar(top).lerp(new Color(1, 1, 1), 0.25).add(b);
     const old = this.target;
-    this.target = this.pmrem.fromScene(this.scene, 0.02, 0.1, 100);
+    this.target = this.pmrem.fromScene(this.scene, 0.02, 0.1, 100, { size: this.size });
     old?.dispose();
   }
 

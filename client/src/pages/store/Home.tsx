@@ -362,7 +362,7 @@ function Hero({ settings, brands }: { settings: Settings; brands: string[] }) {
       </div>
 
       {brands.length > 0 && (
-        <Marquee pace={34} className="absolute inset-x-0 bottom-0 border-t border-milk/15 bg-black/25 py-3 backdrop-blur-md">
+        <Marquee pace={34} className="absolute inset-x-0 bottom-0 border-t border-milk/15 bg-black/30 py-3 sm:bg-black/25 sm:backdrop-blur-md">
           {brands.map((b) => (
             <span key={b} className="flex items-center gap-10 pr-10 font-display text-lg italic text-milk/90">{b}<span className="h-1.5 w-1.5 rotate-45 bg-gold-light" /></span>
           ))}

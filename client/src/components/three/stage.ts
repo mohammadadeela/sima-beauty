@@ -49,6 +49,8 @@ export class Stage {
   private sinceRender = 0;
   private ready = false;
   private disposed = false;
+  /** shaders are compiled in the background before the first frame, so the page never waits on them */
+  private compiled: "no" | "busy" | "yes" = "no";
   private dpr: number;
   private samples: number[] = [];
   private downgrades = 0;
@@ -71,11 +73,12 @@ export class Stage {
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = NeutralToneMapping;
     this.renderer.toneMappingExposure = o.exposure ?? 1;
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // phones: start at 1.5× (sharp on any phone screen, far fewer pixels than 3×); computers up to 2×
+    this.dpr = Math.min(window.devicePixelRatio || 1, this.mobile ? 1.5 : 2);
     this.renderer.setPixelRatio(this.dpr);
 
     this.camera = new PerspectiveCamera(o.fov, 1, 1, 400);
-    this.studio = new Studio(this.renderer, o.preset, o.tint);
+    this.studio = new Studio(this.renderer, o.preset, o.tint, this.mobile ? 128 : 256);
     this.scene.environment = this.studio.texture;
     if (o.shadow) {
       this.shadow = new ContactShadow({ ...o.shadow, resolution: this.mobile ? Math.min(o.shadow.resolution, 256) : o.shadow.resolution });
@@ -110,6 +113,14 @@ export class Stage {
   private tick = () => {
     this.raf = 0;
     if (!this.running() || !this.width) return;
+    if (this.compiled !== "yes") {
+      if (this.compiled === "no") {
+        this.compiled = "busy";
+        const done = () => { this.compiled = "yes"; this.last = performance.now(); this.invalidate(); };
+        this.renderer.compileAsync(this.scene, this.camera).then(done, done);
+      }
+      return;
+    }
     // one clock for everything (some browsers stamp animation frames from a different origin)
     const now = performance.now();
     const dt = Math.min(Math.max((now - this.last) / 1000, 0), 1 / 20);
@@ -117,7 +128,7 @@ export class Stage {
     this.elapsed += dt;
     const act = this.update(dt, this.elapsed);
     this.sinceRender += dt;
-    if (act === "active" || this.wantRender || (act === "idle" && this.sinceRender >= 1 / 32)) {
+    if (act === "active" || this.wantRender || (act === "idle" && this.sinceRender >= (this.mobile ? 1 / 20 : 1 / 32))) {
       this.wantRender = false;
       this.render();
       if (act === "active") this.measure(dt);

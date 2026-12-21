@@ -106,7 +106,7 @@ export function Drawer({ open, onClose, side = "right", title, children, wide }:
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[80]">
-          <motion.div className="absolute inset-0 bg-ink/50 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-ink/55 sm:bg-ink/50 sm:backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.aside
             role="dialog" aria-modal="true"
             className={cx("absolute top-0 flex h-full w-full flex-col bg-milk shadow-2xl", wide ? "max-w-[560px]" : "max-w-[430px]", side === "right" ? "right-0" : "left-0")}
@@ -130,7 +130,7 @@ export function Modal({ open, onClose, children, className }: { open: boolean; o
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-6">
-          <motion.div className="absolute inset-0 bg-ink/60 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-ink/65 sm:bg-ink/60 sm:backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div
             role="dialog" aria-modal="true"
             className={cx("relative max-h-[92vh] w-full overflow-auto rounded-t-[2rem] bg-milk shadow-2xl sm:rounded-[2rem]", className || "sm:max-w-lg")}

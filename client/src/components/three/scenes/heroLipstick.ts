@@ -174,7 +174,8 @@ export const createHeroLipstick: SceneFactory<HeroLipstickProps> = (host, props)
       tintDirty = true; busy = true;
     } else if (!shade.equals(want)) { shade.copy(want); lip.setShade(shade); tintDirty = true; }
     tintAge += dt;
-    if (tintDirty && (tintAge > 0.09 || shade.equals(want))) { stage.setTint(studioTint()); tintAge = 0; tintDirty = !shade.equals(want); }
+    // (re-baking the studio is the costly part, so a phone does it once, when the shade has arrived)
+    if (tintDirty && ((!stage.mobile && tintAge > 0.09) || shade.equals(want))) { stage.setTint(studioTint()); tintAge = 0; tintDirty = !shade.equals(want); }
 
     // camera: the reveal framing, a slow breath, the pointer, and the page scroll
     view(cur, t);

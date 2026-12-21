@@ -66,7 +66,7 @@ export function Navbar({ overHero }: { overHero: boolean }) {
 
   return (
     <header
-      className={cx("sticky top-0 z-50 transition-[background,box-shadow] duration-300", light ? "bg-transparent" : "bg-milk/90 shadow-[0_1px_0_rgba(38,16,28,.08)] backdrop-blur-xl")}
+      className={cx("sticky top-0 z-50 transition-[background,box-shadow] duration-300", light ? "bg-transparent" : "bg-milk/95 shadow-[0_1px_0_rgba(38,16,28,.08)] sm:bg-milk/90 sm:backdrop-blur-xl")}
       onMouseLeave={() => setMega(false)}
     >
       <div className="wrap grid h-16 grid-cols-[1fr_auto_1fr] items-center lg:h-[72px]">
@@ -194,7 +194,7 @@ export function SearchOverlay() {
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[85]">
-          <motion.div className="absolute inset-0 bg-ink/50 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSearch(false)} />
+          <motion.div className="absolute inset-0 bg-ink/55 sm:bg-ink/50 sm:backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSearch(false)} />
           <motion.div className="relative bg-milk shadow-2xl" initial={{ y: "-100%" }} animate={{ y: 0 }} exit={{ y: "-100%" }} transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}>
             <div className="wrap py-5">
               <form className="flex items-center gap-3" onSubmit={(e) => { e.preventDefault(); if (text.trim()) navigate(`/shop?q=${encodeURIComponent(text.trim())}`); }}>
