@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { MessageCircle, Phone, Printer, Search } from "lucide-react";
+import { MessageCircle, Phone, Printer, Search, Trash2 } from "lucide-react";
 import { ORDER_STATUSES, type Order, type OrderStatus } from "@shared/types";
 import { ProductVisual } from "@/components/product/ProductCard";
 import { Drawer } from "@/components/ui/basics";
 import { api } from "@/lib/api";
 import { cx, money, STATUS_LABEL, whatsappLink } from "@/lib/format";
 import { useSettings } from "@/lib/queries";
-import { Badge, PageHead, run, STATUS_TONE, Table } from "./ui";
+import { Badge, confirmDelete, IconBtn, PageHead, run, STATUS_TONE, Table } from "./ui";
 import { useT } from "./i18n";
 
 export default function Orders() {
@@ -20,6 +20,8 @@ export default function Orders() {
   const cur = useSettings()?.currency || "₪";
   const { data: orders } = useQuery<Order[]>({ queryKey: [`/api/admin/orders?status=${status}&q=${encodeURIComponent(text)}`], refetchInterval: 45_000 });
   const open = orders?.find((o) => o.id === openId) || null;
+  const remove = (o: Order) => confirmDelete(t("order {number}", { number: o.orderNumber }))
+    && run(() => api(`/api/admin/orders/${o.id}`, { method: "DELETE" }), "Order deleted").then((ok) => { if (ok && openId === o.id) setOpenId(null); });
 
   return (
     <>
@@ -32,7 +34,7 @@ export default function Orders() {
           <input className="field h-10 ps-10" placeholder={t("Order number, name or phone")} value={text} onChange={(e) => setText(e.target.value)} aria-label={t("Search orders")} />
         </div>
       </div>
-      <Table head={["Order", "Customer", "Area", "Items", "Total", "Status", "Placed"].map((h) => t(h))} empty={orders && !orders.length}>
+      <Table head={[...["Order", "Customer", "Area", "Items", "Total", "Status", "Placed"].map((h) => t(h)), ""]} empty={orders && !orders.length}>
         {orders?.map((o) => (
           <tr key={o.id} onClick={() => setOpenId(o.id)} className="cursor-pointer">
             <td className="whitespace-nowrap font-semibold">{o.orderNumber}</td>
@@ -42,17 +44,18 @@ export default function Orders() {
             <td className="price">{money(o.total, cur)}</td>
             <td><Badge tone={STATUS_TONE[o.status]}>{t(STATUS_LABEL[o.status])}</Badge></td>
             <td className="whitespace-nowrap text-ink-mute">{t.dateTime(o.createdAt)}</td>
+            <td onClick={(e) => e.stopPropagation()} className="!px-2"><IconBtn label={t("Delete")} danger onClick={() => remove(o)}><Trash2 size={16} /></IconBtn></td>
           </tr>
         ))}
       </Table>
       <Drawer open={!!open} onClose={() => setOpenId(null)} title={open ? t("Order {number}", { number: open.orderNumber }) : ""} side={t.rtl ? "left" : "right"} wide>
-        {open && <OrderDetails key={open.id} order={open} currency={cur} />}
+        {open && <OrderDetails key={open.id} order={open} currency={cur} onDelete={() => remove(open)} />}
       </Drawer>
     </>
   );
 }
 
-function OrderDetails({ order, currency }: { order: Order; currency: string }) {
+function OrderDetails({ order, currency, onDelete }: { order: Order; currency: string; onDelete: () => void }) {
   const t = useT();
   const [note, setNote] = useState(order.adminNote);
   useEffect(() => setNote(order.adminNote), [order.adminNote]);
@@ -115,6 +118,15 @@ function OrderDetails({ order, currency }: { order: Order; currency: string }) {
       </label>
       {note !== order.adminNote && <button onClick={() => update({ adminNote: note }, "Note saved")} className="btn-ink btn-sm mt-2">{t("Save note")}</button>}
       <p className="mt-4 text-[12.5px] text-ink-mute">{t("Placed {date}", { date: t.dateTime(order.createdAt) })}</p>
+
+      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-ink/10 pt-4">
+        <button onClick={onDelete} className="flex h-10 items-center gap-1.5 rounded-full border border-pink-deep/25 px-4 text-[13.5px] font-semibold text-pink-deep transition hover:bg-pink-deep hover:text-white"><Trash2 size={15} />{t("Delete this order")}</button>
+        <p className="text-[12.5px] text-ink-mute">
+          {order.status === "cancelled" ? t("Its items are already back in stock.")
+            : order.status === "delivered" ? t("Delivered items stay sold: stock does not change.")
+            : t("Its items go back in stock.")}
+        </p>
+      </div>
     </div>
   );
 }

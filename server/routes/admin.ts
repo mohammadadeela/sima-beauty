@@ -219,6 +219,26 @@ admin.get("/orders", async (req, res) => {
   res.json(await loadOrders(where.length ? "WHERE " + where.join(" AND ") : "", params, 300));
 });
 
+/**
+ * Puts an order's pieces back on the shelf (sign +1) or takes them again (sign -1).
+ * Quantities are added up per shade and per product first: the same shade can sit in
+ * two lines of one order (on its own and inside a bundle), and every line must count.
+ * The order's discount code gets its use back too.
+ */
+async function moveStock(c: { query: (text: string, params?: any[]) => Promise<any> }, orderId: number, sign: 1 | -1) {
+  await c.query(
+    `UPDATE shades s SET stock = GREATEST(s.stock + $1::int * i.qty, 0)
+     FROM (SELECT shade_id, SUM(qty)::int AS qty FROM order_items WHERE order_id = $2 AND shade_id IS NOT NULL GROUP BY shade_id) i
+     WHERE i.shade_id = s.id`, [sign, orderId]);
+  await c.query(
+    `UPDATE products p SET sold_count = GREATEST(p.sold_count - $1::int * i.qty, 0)
+     FROM (SELECT product_id, SUM(qty)::int AS qty FROM order_items WHERE order_id = $2 AND product_id IS NOT NULL GROUP BY product_id) i
+     WHERE i.product_id = p.id`, [sign, orderId]);
+  await c.query(
+    `UPDATE discount_codes d SET used_count = GREATEST(d.used_count - $1::int, 0)
+     FROM orders o WHERE o.id = $2 AND o.discount_code <> '' AND d.code = o.discount_code`, [sign, orderId]);
+}
+
 admin.patch("/orders/:id", async (req, res) => {
   const body = z.object({ status: z.enum(ORDER_STATUSES).optional(), adminNote: z.string().max(1000).optional() }).parse(req.body);
   const id = Number(req.params.id);
@@ -228,16 +248,27 @@ admin.patch("/orders/:id", async (req, res) => {
     const before: string = rows[0].status;
     if (body.status && body.status !== before) {
       // Cancelling puts the pieces back on the shelf; un-cancelling takes them again.
-      const sign = body.status === "cancelled" ? 1 : before === "cancelled" ? -1 : 0;
-      if (sign) {
-        await c.query(`UPDATE shades s SET stock = GREATEST(s.stock + $1 * i.qty, 0) FROM order_items i WHERE i.order_id = $2 AND i.shade_id = s.id`, [sign, id]);
-        await c.query(`UPDATE products p SET sold_count = GREATEST(p.sold_count - $1 * i.qty, 0) FROM order_items i WHERE i.order_id = $2 AND i.product_id = p.id`, [sign, id]);
-      }
+      if (body.status === "cancelled") await moveStock(c, id, 1);
+      else if (before === "cancelled") await moveStock(c, id, -1);
       await c.query("UPDATE orders SET status = $1 WHERE id = $2", [body.status, id]);
     }
     if (body.adminNote != null) await c.query("UPDATE orders SET admin_note = $1 WHERE id = $2", [body.adminNote, id]);
   });
   res.json((await loadOrders("WHERE o.id = $1", [id], 1))[0]);
+});
+
+// Deleting an order removes it for good. One that was still on its way (new, confirmed
+// or shipped) was never sold, so its pieces go back on the shelf first. A cancelled
+// order already gave them back, and a delivered one really was sold: stock stays.
+admin.delete("/orders/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  await tx(async (c) => {
+    const { rows } = await c.query("SELECT status FROM orders WHERE id = $1 FOR UPDATE", [id]);
+    if (!rows.length) throw Object.assign(new Error("Order not found."), { status: 404 });
+    if (rows[0].status !== "cancelled" && rows[0].status !== "delivered") await moveStock(c, id, 1);
+    await c.query("DELETE FROM orders WHERE id = $1", [id]); // its items go with it
+  });
+  res.json({ ok: true });
 });
 
 // ───────────────────────── Discount codes ─────────────────────────

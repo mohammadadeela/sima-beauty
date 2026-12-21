@@ -377,6 +377,13 @@ const AR: Record<string, string> = {
   "Note saved": "تم حفظ الملاحظة",
   "Save note": "حفظ الملاحظة",
   "Placed {date}": "تاريخ الطلب: {date}",
+  "Delete this order": "حذف الطلب",
+  "order {number}": "الطلب {number}",
+  "Order deleted": "تم حذف الطلب",
+  "Order not found.": "الطلب غير موجود.",
+  "Its items go back in stock.": "ترجع قطعه إلى المخزون.",
+  "Its items are already back in stock.": "قطعه رجعت إلى المخزون من قبل.",
+  "Delivered items stay sold: stock does not change.": "القطع المسلَّمة تبقى مباعة: المخزون لا يتغير.",
 
   // Products
   "Click the pencil to edit.": "اضغط على القلم للتعديل.",
