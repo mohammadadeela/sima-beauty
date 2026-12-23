@@ -16,7 +16,7 @@ import { bulk } from "../bulk";
 import { setItemsFromPhotos } from "../ai";
 import { adminBundles } from "../bundles";
 import { loadOrders } from "./store";
-import { visitorsReport } from "../visitors";
+import { visitorsPeople, visitorsReport } from "../visitors";
 
 export const admin = Router();
 admin.use(requireAdmin);
@@ -60,6 +60,10 @@ admin.get("/stats", async (_req, res) => {
 // Real shoppers and where they came from.
 admin.get("/visitors", async (req, res) => {
   res.json(await visitorsReport(String(req.query.range || "7")));
+});
+// Every visitor, one by one, and where each entered from.
+admin.get("/visitors/people", async (req, res) => {
+  res.json(await visitorsPeople(String(req.query.range || "7"), String(req.query.source || ""), Number(req.query.offset) || 0));
 });
 
 // ───────────────────────────── Uploads ─────────────────────────────

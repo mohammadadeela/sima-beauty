@@ -313,3 +313,20 @@ export interface VisitorsReport {
   countries: { country: string; visits: number }[];
   recent: { at: string; source: string; detail: string; paid: boolean; landing: string; device: string; country: string; pageviews: number; isNew: boolean; ordered: boolean }[];
 }
+
+/** One visitor of the period: who (when the shop knows), where she entered from, and her visits, oldest first. */
+export interface VisitorPerson {
+  code: string;
+  /** the customer's name, from her account or her order; empty for someone the shop does not know */
+  name: string;
+  orderId: number | null;
+  orderNumber: string;
+  visits: number;
+  pageviews: number;
+  lastAt: string;
+  isNew: boolean;
+  device: string;
+  country: string;
+  trail: { at: string; source: string; detail: string; paid: boolean; landing: string; pageviews: number; ordered: boolean }[];
+}
+export interface VisitorPeople { total: number; nextOffset: number | null; people: VisitorPerson[] }

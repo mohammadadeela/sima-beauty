@@ -7,11 +7,13 @@
 // JavaScript (most crawlers), anything that names itself a bot, the admin panel, and
 // signed-in admins.
 //
-// Nothing personal is kept: no IP address, no name. The visitor id is a random value
-// made in the browser, used only to tell a new visitor from a returning one.
+// No IP address is kept. The visitor id is a random value made in the browser, used to
+// tell a new visitor from a returning one. A visit is tied to a person only through the
+// shop's own records: the account she was signed in to, or the order she placed.
 
 import type { Request, RequestHandler } from "express";
-import type { VisitorsReport } from "@shared/types";
+import { createHash } from "crypto";
+import type { VisitorPeople, VisitorsReport } from "@shared/types";
 import { one, q } from "./db";
 
 export type SourceKey =
@@ -139,7 +141,15 @@ async function recordHit(req: Request): Promise<void> {
   if (path.startsWith("/admin") || !ua || BOT_UA.test(ua) || req.user?.role === "admin") return;
 
   const viewedProduct = /^\/(product|bundle)\//.test(path);
-  const ordered = /^\/order\//.test(path);
+  // The "order confirmed" page counts only for an order that was really just placed,
+  // not for someone opening an old link or typing a number.
+  const orderPage = /^\/order\/([A-Za-z0-9-]{3,30})$/.exec(path);
+  const placed = orderPage
+    ? await one<{ orderNumber: string }>("SELECT order_number FROM orders WHERE UPPER(order_number) = UPPER($1) AND created_at > now() - interval '60 minutes'", [orderPage[1]])
+    : null;
+  const ordered = !!placed;
+  const orderNumber = placed?.orderNumber ?? null;
+  const userId = req.user?.id ?? null;
   const clickIds: string[] = Array.isArray(body.clickIds) ? body.clickIds.slice(0, 10).map(String) : [];
 
   const where = classifySource({
@@ -163,18 +173,19 @@ async function recordHit(req: Request): Promise<void> {
   if (open && (!cameFromOutside || (open.source === where.source && open.sourceDetail === where.detail))) {
     await q(
       `UPDATE site_visits SET pageviews = pageviews + 1, last_seen_at = now(),
-         viewed_product = viewed_product OR $2, ordered = ordered OR $3
-       WHERE id = $1`, [open.id, viewedProduct, ordered]);
+         viewed_product = viewed_product OR $2, ordered = ordered OR $3,
+         user_id = COALESCE($4::int, user_id), order_number = COALESCE($5::text, order_number)
+       WHERE id = $1`, [open.id, viewedProduct, ordered, userId, orderNumber]);
     return;
   }
 
   const seenBefore = !!(await one("SELECT 1 AS yes FROM site_visits WHERE visitor_id = $1 LIMIT 1", [visitorId]));
   const country = String(req.get("cf-ipcountry") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2);
   await q(
-    `INSERT INTO site_visits (visitor_id, source, source_detail, paid, referrer_host, campaign, landing_path, device, country, is_new, viewed_product, ordered)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+    `INSERT INTO site_visits (visitor_id, source, source_detail, paid, referrer_host, campaign, landing_path, device, country, is_new, viewed_product, ordered, user_id, order_number)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
     [visitorId, where.source, where.detail, where.paid, where.referrerHost, String(body.utmCampaign || "").slice(0, 80), path,
-      deviceOf(ua), country === "XX" || country === "T1" ? "" : country, !seenBefore, viewedProduct, ordered]);
+      deviceOf(ua), country === "XX" || country === "T1" ? "" : country, !seenBefore, viewedProduct, ordered, userId, orderNumber]);
 }
 
 const inLine = new Map<string, Promise<void>>();
@@ -197,12 +208,66 @@ export const visitHit: RequestHandler = (req, res) => {
 
 const RANGES: Record<string, number> = { today: 1, "7": 7, "30": 30, "90": 90 };
 
+// Whole local days: "7" is today and the six days before it. $1 is the number of days.
+const DAY_START = `date_trunc('day', now() AT TIME ZONE '${TIME_ZONE}')`;
+const SINCE = `((${DAY_START} - make_interval(days => $1::int - 1)) AT TIME ZONE '${TIME_ZONE}')`;
+const PEOPLE_PER_PAGE = 25;
+
+/** Every visitor of the period, one by one: where she entered from and each visit she made. Newest first. */
+export async function visitorsPeople(rangeKey: string, source: string, offset: number): Promise<VisitorPeople> {
+  const days = RANGES[rangeKey] ?? 7;
+  const from = Number.isInteger(offset) && offset > 0 ? offset : 0;
+  const rows = await q<any>(
+    `SELECT g.*, u.name AS user_name, o.id AS order_id, o.customer_name
+     FROM (
+       SELECT visitor_id, count(*) AS visits, sum(pageviews) AS pageviews, max(last_seen_at) AS last_at,
+         bool_or(is_new) AS is_new, max(user_id) AS user_id, max(order_number) AS order_number,
+         (array_agg(device ORDER BY created_at DESC))[1] AS device,
+         (array_agg(country ORDER BY created_at DESC) FILTER (WHERE country <> ''))[1] AS country,
+         json_agg(json_build_object('at', created_at, 'source', source, 'detail', source_detail, 'paid', paid,
+           'landing', landing_path, 'pageviews', pageviews, 'ordered', ordered) ORDER BY created_at) AS trail,
+         count(*) OVER () AS total
+       FROM site_visits WHERE created_at >= ${SINCE}
+       GROUP BY visitor_id
+       HAVING ($2 = '' OR bool_or(source = $2))
+       ORDER BY max(last_seen_at) DESC LIMIT ${PEOPLE_PER_PAGE} OFFSET $3
+     ) g
+     LEFT JOIN users u ON u.id = g.user_id
+     LEFT JOIN orders o ON o.order_number = g.order_number
+     ORDER BY g.last_at DESC`, [days, source.slice(0, 20), from]);
+  const total = Number(rows[0]?.total) || 0;
+  return {
+    total,
+    nextOffset: from + rows.length < total ? from + rows.length : null,
+    people: rows.map((r) => {
+      const trail: any[] = Array.isArray(r.trail) ? r.trail : [];
+      return {
+        // a short tag to tell visitors apart on screen; the browser's own id stays on the server
+        code: createHash("sha1").update(String(r.visitorId)).digest("hex").slice(0, 4).toUpperCase(),
+        name: String(r.customerName || r.userName || ""),
+        orderId: r.orderId ?? null,
+        orderNumber: r.orderId ? String(r.orderNumber) : "",
+        visits: Number(r.visits) || 0,
+        pageviews: Number(r.pageviews) || 0,
+        lastAt: new Date(r.lastAt).toISOString(),
+        isNew: !!r.isNew,
+        device: String(r.device || ""),
+        country: String(r.country || ""),
+        // the newest 20 visits are enough to read anyone's story
+        trail: trail.slice(-20).map((v) => ({
+          at: new Date(v.at).toISOString(), source: String(v.source), detail: String(v.detail || ""), paid: !!v.paid,
+          landing: String(v.landing), pageviews: Number(v.pageviews) || 0, ordered: !!v.ordered,
+        })),
+      };
+    }),
+  };
+}
+
 export async function visitorsReport(rangeKey: string): Promise<VisitorsReport> {
   const range = RANGES[rangeKey] ? rangeKey : "7";
   const days = RANGES[range];
-  // Whole local days: "7" is today and the six days before it.
-  const dayStart = `date_trunc('day', now() AT TIME ZONE '${TIME_ZONE}')`;
-  const since = `((${dayStart} - make_interval(days => $1::int - 1)) AT TIME ZONE '${TIME_ZONE}')`;
+  const dayStart = DAY_START;
+  const since = SINCE;
   const before = `((${dayStart} - make_interval(days => $1::int * 2 - 1)) AT TIME ZONE '${TIME_ZONE}')`;
   const p = [days];
 

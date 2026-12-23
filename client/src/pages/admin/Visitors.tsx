@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { animate, motion, MotionConfig, useReducedMotion } from "framer-motion";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
+import { animate, AnimatePresence, motion, MotionConfig, useReducedMotion } from "framer-motion";
 import {
-  ArrowDownRight, ArrowUpRight, Bot, Eye, Facebook, Ghost, Globe, Instagram, Link2, MessageCircle, Monitor, Music2,
+  ArrowDownRight, ArrowUpRight, Bot, ChevronDown, Eye, Facebook, Ghost, Globe, Instagram, Link2, MessageCircle, Monitor, Music2,
   RefreshCw, Repeat2, Search, Share2, ShoppingBag, Smartphone, Tablet, type LucideIcon,
 } from "lucide-react";
-import type { VisitorsReport } from "@shared/types";
+import type { VisitorPeople, VisitorPerson, VisitorsReport } from "@shared/types";
+import { api } from "@/lib/api";
 import { cx } from "@/lib/format";
+import { Spinner } from "@/components/ui/basics";
 import { Badge, Card, PageHead } from "./ui";
 import { useT, type T } from "./i18n";
 
@@ -335,43 +338,147 @@ function Report({ data, t }: { data: VisitorsReport; t: T }) {
           </div>
 
           <Rise delay={0.46} className="mt-4">
-            <Card title={t("Latest visits")}>
-              <ul className="divide-y divide-ink/[0.07]">
-                {data.recent.map((v, i) => {
-                  const meta = SOURCES[v.source];
-                  const Icon = meta?.icon || Globe;
-                  const Device = (DEVICES[v.device] || DEVICES.desktop).icon;
-                  const exact = v.source === "ai" || v.source === "referral" || v.source === "social" || v.source === "search";
-                  return (
-                    <li key={`${v.at}-${i}`} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0" data-testid={`visit-${i}`}>
-                      <span className={cx("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", meta?.darkIcon ? "text-ink" : "text-white")} style={{ background: colorOf(v.source) }}><Icon size={16} /></span>
-                      <div className="min-w-0 flex-1">
-                        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-semibold">
-                          <span dir={exact && v.detail ? "ltr" : undefined}>{(exact && v.detail) || sourceName(v.source)}</span>
-                          {v.ordered && <Badge tone="green">{t("Ordered")}</Badge>}
-                          {v.paid && <Badge tone="grey">{t("Ad")}</Badge>}
-                        </p>
-                        <p className="truncate text-[12.5px] text-ink-mute" dir={v.landing === "/" ? undefined : "ltr"}>{pageName(v.landing)}</p>
-                      </div>
-                      <div className="shrink-0 text-end">
-                        <p className="text-[12.5px] tabular-nums text-ink-soft" dir="ltr">{when(v.at)}</p>
-                        <p className="mt-0.5 flex items-center justify-end gap-1.5 text-[12.5px] text-ink-mute">
-                          <Device size={13} aria-label={t((DEVICES[v.device] || DEVICES.desktop).label)} />
-                          {v.country && <span>{countryName(v.country)} ·</span>}
-                          {t.n(v.pageviews, "{n} page", "{n} pages")}
-                        </p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </Card>
+            <People range={data.range} sources={data.sources.map((x) => x.source)} t={t} sourceName={sourceName} pageName={pageName} countryName={countryName} when={when} />
           </Rise>
         </>
       )}
 
       <p className="mt-5 text-[12.5px] leading-relaxed text-ink-mute">{t("Only shoppers are counted: no bots, no admin panel, and no browser this admin panel was opened in.")}</p>
     </>
+  );
+}
+
+interface Names {
+  t: T;
+  sourceName: (key: string) => string;
+  pageName: (path: string) => string;
+  countryName: (code: string) => string;
+  when: (iso: string) => string;
+}
+
+/** Every visitor of the period, one by one: who she is when the shop knows, and where she entered from. */
+function People({ range, sources, ...names }: { range: string; sources: string[] } & Names) {
+  const { t, sourceName } = names;
+  const [source, setSource] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+  const list = useInfiniteQuery<VisitorPeople>({
+    queryKey: ["/api/admin/visitors/people", range, source],
+    queryFn: ({ pageParam }) => api(`/api/admin/visitors/people?range=${range}&source=${source}&offset=${pageParam}`),
+    initialPageParam: 0,
+    getNextPageParam: (last) => last.nextOffset ?? undefined,
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  });
+  const people = list.data?.pages.flatMap((page) => page.people) || [];
+  const total = list.data?.pages[0]?.total ?? 0;
+
+  return (
+    <Card title={t("Every visitor")} hint={t("Who came, and where each one entered from.")}
+      action={list.data && <span className="price shrink-0 rounded-full bg-blush-soft px-3 py-1 text-[13px] text-pink-deep">{num(total)}</span>}>
+      {sources.length > 1 && (
+        <div className="no-scrollbar -mx-5 mb-3 flex gap-1.5 overflow-x-auto px-5" role="group" aria-label={t("Where they came from")}>
+          {["", ...sources].map((key) => (
+            <button key={key || "all"} type="button" onClick={() => { setSource(key); setOpen(null); }} aria-pressed={source === key} className={cx("chip shrink-0", source === key && "chip-on")}>
+              {key && <span className="h-2 w-2 rounded-full" style={{ background: colorOf(key) }} />}
+              {key ? sourceName(key) : t("All")}
+            </button>
+          ))}
+        </div>
+      )}
+      {!list.data ? (
+        list.isError
+          ? <p className="py-6 text-center text-[13.5px] text-ink-mute">{t("The visitors could not be loaded.")}</p>
+          : <div className="grid gap-2.5">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-12" />)}</div>
+      ) : (
+        <ul className={cx("divide-y divide-ink/[0.07] transition-opacity", list.isPlaceholderData && "opacity-50")}>
+          {people.map((p, i) => {
+            const id = `${p.code}-${p.lastAt}-${i}`;
+            return <PersonRow key={id} person={p} open={open === id} onToggle={() => setOpen(open === id ? null : id)} {...names} />;
+          })}
+        </ul>
+      )}
+      {list.hasNextPage && (
+        <div className="mt-4 text-center">
+          <button type="button" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage} className="btn-line btn-sm">
+            {list.isFetchingNextPage ? <Spinner className="h-4 w-4" /> : t("Show more")}
+          </button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function PersonRow({ person: p, open, onToggle, t, sourceName, pageName, countryName, when }: { person: VisitorPerson; open: boolean; onToggle: () => void } & Names) {
+  const entry = p.trail[0];
+  const meta = SOURCES[entry?.source];
+  const Icon = meta?.icon || Globe;
+  const device = DEVICES[p.device] || DEVICES.desktop;
+  const exactName = (v: VisitorPerson["trail"][number]) =>
+    ((v.source === "ai" || v.source === "referral" || v.source === "social" || v.source === "search") && v.detail) || sourceName(v.source);
+  const ordered = p.trail.some((v) => v.ordered);
+  const paid = !!entry?.paid;
+  const more = p.visits > 1 || !!p.orderId;
+
+  const summary = (
+    <>
+      <span className={cx("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", meta?.darkIcon ? "text-ink" : "text-white")} style={{ background: colorOf(entry?.source || "") }}><Icon size={16} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-semibold">
+          <bdi>{p.name || t("Visitor {code}", { code: p.code })}</bdi>
+          {ordered && <Badge tone="green">{t("Ordered")}</Badge>}
+          {paid && <Badge tone="grey">{t("Ad")}</Badge>}
+          {!p.isNew && <Badge>{t("Returning")}</Badge>}
+        </span>
+        <span className="mt-0.5 block truncate text-[12.5px] text-ink-mute">
+          {entry && <><span className="font-medium text-ink-soft">{exactName(entry)}</span> · <bdi>{pageName(entry.landing)}</bdi></>}
+        </span>
+      </span>
+      <span className="shrink-0 text-end">
+        <span className="block text-[12.5px] tabular-nums text-ink-soft" dir="ltr">{when(p.lastAt)}</span>
+        <span className="mt-0.5 flex items-center justify-end gap-1.5 text-[12.5px] text-ink-mute">
+          <device.icon size={13} aria-label={t(device.label)} />
+          {p.country && <span>{countryName(p.country)} ·</span>}
+          {p.visits > 1 ? t.n(p.visits, "{n} visit", "{n} visits") : t.n(p.pageviews, "{n} page", "{n} pages")}
+        </span>
+      </span>
+    </>
+  );
+
+  return (
+    <li data-testid="visitor-row">
+      {more ? (
+        <button type="button" onClick={onToggle} aria-expanded={open} className={cx("-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-2xl px-2 py-3 text-start transition hover:bg-blush-soft/60", open && "bg-blush-soft/60")}>
+          {summary}
+          <ChevronDown size={16} className={cx("shrink-0 text-ink-mute transition-transform", open && "rotate-180")} />
+        </button>
+      ) : (
+        <div className="flex items-center gap-3 py-3 pe-7">{summary}</div>
+      )}
+      <AnimatePresence initial={false}>
+        {open && more && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.28, ease }} className="overflow-hidden">
+            <ol className="mb-3 ms-[18px] grid gap-2.5 border-s-2 border-blush ps-6 pt-1">
+              {p.trail.map((v, n) => (
+                <li key={`${v.at}-${n}`} className="relative flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-[13px]">
+                  <span className="absolute -start-[31px] top-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-white" style={{ background: colorOf(v.source) }} />
+                  <span className="tabular-nums text-ink-mute" dir="ltr">{when(v.at)}</span>
+                  <span className="font-semibold">{exactName(v)}</span>
+                  {v.paid && <Badge tone="grey">{t("Ad")}</Badge>}
+                  <bdi className="min-w-0 truncate text-ink-soft">{pageName(v.landing)}</bdi>
+                  <span className="text-ink-mute">{t.n(v.pageviews, "{n} page", "{n} pages")}</span>
+                  {v.ordered && <Badge tone="green">{t("Ordered")}</Badge>}
+                </li>
+              ))}
+            </ol>
+            {p.orderId && (
+              <Link href={`/admin/orders?open=${p.orderId}`} className="mb-3 ms-[18px] inline-flex items-center gap-1.5 text-[13px] font-semibold text-pink hover:text-pink-deep">
+                {t("Order {number}", { number: p.orderNumber })}<ArrowUpRight size={14} className="rtl:-scale-x-100" />
+              </Link>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </li>
   );
 }
 

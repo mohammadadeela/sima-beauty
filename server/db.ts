@@ -291,6 +291,9 @@ CREATE TABLE IF NOT EXISTS site_visits (
 );
 CREATE INDEX IF NOT EXISTS site_visits_created_idx ON site_visits(created_at);
 CREATE INDEX IF NOT EXISTS site_visits_visitor_idx ON site_visits(visitor_id, last_seen_at);
+-- who it was, when the shop knows: the signed-in customer, and the order the visit ended with
+ALTER TABLE site_visits ADD COLUMN IF NOT EXISTS user_id INT REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE site_visits ADD COLUMN IF NOT EXISTS order_number TEXT;
 `;
 
 export async function migrate() {
