@@ -9,11 +9,15 @@ import { buildQuote } from "../pricing";
 import { rankBagSuggestions } from "../bagSuggest";
 import { bundlesWithProduct, loadBundles } from "../bundles";
 import { sendOrderEmail } from "../mail";
+import { visitHit } from "../visitors";
 
 export const store = Router();
 
 const writeLimit = rateLimit({ windowMs: 10 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false,
   message: { message: "Too many requests. Please try again in a few minutes." } });
+
+// A store page was opened: counted for the admin's Visitors page (see ../visitors.ts).
+store.post("/visit", visitHit);
 
 // Everything the layout needs, in one request.
 store.get("/bootstrap", async (_req, res) => {

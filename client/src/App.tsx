@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Route, Switch, useLocation } from "wouter";
 import { StoreLayout } from "@/components/layout/StoreLayout";
 import { Spinner, Toasts } from "@/components/ui/basics";
@@ -14,6 +14,7 @@ import { OrderDone, Track } from "@/pages/store/OrderPages";
 import { Brands, NotFound, Offers, Wishlist } from "@/pages/store/Browse";
 import { BundlePage, Bundles } from "@/pages/store/Bundles";
 import AreaPage from "@/pages/store/Area";
+import { trackVisit } from "@/lib/visits";
 
 // The admin panel is loaded only when someone opens /admin,
 // so shoppers never download it.
@@ -21,6 +22,8 @@ const Admin = lazy(() => import("@/pages/admin/Admin"));
 
 export default function App() {
   const [location] = useLocation();
+  // counts real store visits and where they came from (admin → Visitors)
+  useEffect(() => { trackVisit(location); }, [location]);
   return (
     <>
       {location.startsWith("/admin") ? (

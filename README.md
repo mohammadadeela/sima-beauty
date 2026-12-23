@@ -31,6 +31,7 @@ English, cash on delivery, built to run on a VPS next to Lucerne Boutique.
 | Page | What you do there |
 | --- | --- |
 | Dashboard | Sales today / 7 days / 30 days, things waiting for you, best sellers, low stock |
+| Visitors | How many real shoppers came and from where: Instagram, Facebook, Google, AI assistants, other sites; day by day, first page, device, latest visits |
 | Orders | See every order, change its status, WhatsApp or call the customer, print |
 | Products | Add and edit products, photos, shades and stock; quick on/off switches |
 | Categories and brands | The menu, home page tiles and filters |

@@ -268,6 +268,29 @@ CREATE TABLE IF NOT EXISTS bulk_items (
   error TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Visitors page: one row is one visit by a real shopper and where it came from.
+-- No IP address and no name; visitor_id is a random value made in the browser.
+CREATE TABLE IF NOT EXISTS site_visits (
+  id BIGSERIAL PRIMARY KEY,
+  visitor_id TEXT NOT NULL,
+  source TEXT NOT NULL,
+  source_detail TEXT NOT NULL DEFAULT '',
+  paid BOOLEAN NOT NULL DEFAULT FALSE,
+  referrer_host TEXT NOT NULL DEFAULT '',
+  campaign TEXT NOT NULL DEFAULT '',
+  landing_path TEXT NOT NULL DEFAULT '/',
+  device TEXT NOT NULL DEFAULT '',
+  country TEXT NOT NULL DEFAULT '',
+  is_new BOOLEAN NOT NULL DEFAULT TRUE,
+  pageviews INT NOT NULL DEFAULT 1,
+  viewed_product BOOLEAN NOT NULL DEFAULT FALSE,
+  ordered BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS site_visits_created_idx ON site_visits(created_at);
+CREATE INDEX IF NOT EXISTS site_visits_visitor_idx ON site_visits(visitor_id, last_seen_at);
 `;
 
 export async function migrate() {

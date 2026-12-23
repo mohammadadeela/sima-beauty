@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link, Route, Switch, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { BadgePercent, CloudUpload, Gift, ExternalLink, LayoutDashboard, LogOut, Palette, Package, Settings as Cog, ShoppingCart, Tags, Users } from "lucide-react";
+import { BadgePercent, CloudUpload, Gift, ExternalLink, LayoutDashboard, LogOut, Palette, Package, Radar, Settings as Cog, ShoppingCart, Tags, Users } from "lucide-react";
 import type { DashboardStats } from "@shared/types";
 import { Logo } from "@/components/brand/Logo";
 import { Spinner } from "@/components/ui/basics";
@@ -9,6 +9,7 @@ import { AuthForm } from "@/pages/store/Account";
 import { cx } from "@/lib/format";
 import { useLogout, useMe } from "@/lib/queries";
 import Dashboard from "./Dashboard";
+import Visitors from "./Visitors";
 import Orders from "./Orders";
 import Products from "./Products";
 import Bulk from "./Bulk";
@@ -22,6 +23,7 @@ import { LangSwitch, useT } from "./i18n";
 
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/admin/visitors", label: "Visitors", icon: Radar },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart, badge: "pending" as const },
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/bulk", label: "Bulk upload", icon: CloudUpload },
@@ -97,6 +99,7 @@ export default function Admin() {
       <main className="min-w-0 p-4 pb-28 sm:p-6 lg:p-9 lg:pb-28">
         <Switch>
           <Route path="/admin" component={Dashboard} />
+          <Route path="/admin/visitors" component={Visitors} />
           <Route path="/admin/orders" component={Orders} />
           <Route path="/admin/products" component={Products} />
           <Route path="/admin/bulk" component={Bulk} />

@@ -298,3 +298,18 @@ export interface DashboardStats {
   unreadMessages: number;
   pendingReviews: number;
 }
+
+/** The admin's Visitors page: real shoppers and where they came from. */
+export interface VisitorsReport {
+  range: string;
+  totals: { visits: number; visitors: number; newVisitors: number; returningVisitors: number; pageviews: number; productVisits: number; orders: number };
+  previous: { visits: number; visitors: number };
+  sources: { source: string; visits: number; visitors: number; paidVisits: number; productVisits: number; orders: number }[];
+  aiEngines: { name: string; visits: number; orders: number }[];
+  referrers: { name: string; source: string; visits: number }[];
+  daily: { day: string; total: number; bySource: Record<string, number> }[];
+  landings: { path: string; visits: number }[];
+  devices: { device: string; visits: number }[];
+  countries: { country: string; visits: number }[];
+  recent: { at: string; source: string; detail: string; paid: boolean; landing: string; device: string; country: string; pageviews: number; isNew: boolean; ordered: boolean }[];
+}
